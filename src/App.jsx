@@ -426,34 +426,59 @@ const SearchDropdown = ({ value, onChange, options = [], placeholder, className 
     };
 
     return (
-        <div className={`relative ${isOpen ? 'z-50' : ''}`} style={isOpen ? { zIndex: 9999 } : {}} ref={ref}>
-            <div className={`input flex items-center justify-between cursor-pointer bg-white ${className} ${!selectedOption
-                ? 'text-gray-500' : 'text-gray-800'}`} onClick={() => { setIsOpen(!isOpen); setSearch(''); }} tabIndex={0}>
+        <div
+            className={`relative ${isOpen ? 'z-[9999] search-dropdown-open' : 'z-10'}`}
+            style={isOpen ? { zIndex: 99999, position: 'relative' } : { position: 'relative' }}
+            ref={ref}
+        >
+            <div
+                className={`input flex items-center justify-between cursor-pointer !bg-white ${className || ''} ${!selectedOption ? 'text-gray-500' : 'text-gray-800'} ${isOpen ? 'ring-2 ring-blue-600 border-blue-600 shadow-lg' : ''}`}
+                style={{ backgroundColor: '#ffffff', opacity: 1 }}
+                onClick={() => { setIsOpen(!isOpen); setSearch(''); }}
+                tabIndex={0}
+            >
                 <span className="truncate pr-4">{selectedOption ? selectedOption.label : placeholder}</span>
-                <ChevronDown size={18} className="text-gray-500 shrink-0" />
+                <ChevronDown size={18} className={`text-gray-500 shrink-0 transition-transform ${isOpen ? 'rotate-180 text-blue-600' : ''}`} />
             </div>
             {isOpen && (
                 <div
-                    className={`absolute z-[9999] w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden animate-fade-in ${dropDirection === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
-                    <div className="p-2 border-b border-gray-100 bg-gray-50 flex items-center">
-                        <Search size={16} className="text-gray-400 ml-2 shrink-0" />
-                        <input autoFocus type="text" className="w-full p-2 bg-transparent outline-none text-sm text-gray-800"
-                            placeholder="Digite para buscar..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} />
+                    className={`absolute left-0 right-0 w-full !bg-white border-2 border-blue-500 rounded-xl shadow-2xl overflow-hidden ${dropDirection === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
+                    style={{ zIndex: 100000, backgroundColor: '#ffffff', opacity: 1, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.15)' }}
+                >
+                    <div className="p-2 border-b border-gray-200 bg-gray-50 flex items-center gap-2" style={{ backgroundColor: '#f9fafb', opacity: 1 }}>
+                        <Search size={16} className="text-blue-600 ml-1 shrink-0" />
+                        <input
+                            autoFocus
+                            type="text"
+                            className="w-full p-2 bg-white border border-gray-300 rounded-lg outline-none text-sm text-gray-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-200"
+                            style={{ backgroundColor: '#ffffff', opacity: 1 }}
+                            placeholder="Digite para buscar..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                        />
                     </div>
-                    <div className="max-h-48 overflow-y-auto">
+                    <div className="max-h-56 overflow-y-auto bg-white divide-y divide-gray-100" style={{ backgroundColor: '#ffffff', opacity: 1 }}>
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((opt, idx) => (
-                                <div key={opt.value} className={`p-3 text-sm cursor-pointer hover:bg-blue-50 transition-colors
-                    ${value === opt.value || focusedIndex === idx ? 'bg-blue-100 text-blue-800 font-bold' : 'text-gray-700'}`} 
+                                <div
+                                    key={opt.value}
+                                    className={`p-3 text-sm cursor-pointer transition-colors ${value === opt.value || focusedIndex === idx ? 'bg-blue-100 text-blue-900 font-bold' : 'bg-white text-gray-800 hover:bg-blue-50'}`}
+                                    style={{ backgroundColor: value === opt.value || focusedIndex === idx ? '#dbeafe' : '#ffffff', opacity: 1 }}
                                     onMouseDown={(e) => { e.preventDefault(); }}
                                     onClick={() => {
                                         onChange(opt.value);
                                         setIsOpen(false);
-                                    }}>
+                                    }}
+                                >
                                     {opt.label}
                                 </div>
                             ))
-                        ) : (<div className="p-4 text-center text-sm text-gray-500">Nenhum item encontrado.</div>)}
+                        ) : (
+                            <div className="p-4 text-center text-sm text-gray-500 bg-white" style={{ backgroundColor: '#ffffff', opacity: 1 }}>
+                                Nenhum item encontrado.
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -539,7 +564,7 @@ const LoginScreen = ({ onLogin, showNotification }) => {
     const handlePlantonistaRegister = async (e) => {
         e.preventDefault();
         setPlanIsLoading(true);
-        
+
         try {
             const matricula = planMatricula.trim();
             const nome = planNome.trim();
@@ -565,7 +590,7 @@ const LoginScreen = ({ onLogin, showNotification }) => {
                 .eq('matricula', matricula)
                 .ilike('email', email)
                 .maybeSingle();
-            
+
             if (authError || !authUser) {
                 showNotification('error', 'Acesso negado. Matrícula ou e-mail não constam na lista de autorizados.');
                 setPlanIsLoading(false);
@@ -586,10 +611,10 @@ const LoginScreen = ({ onLogin, showNotification }) => {
             if (existingUser) {
                 const { error: updateError } = await supabase
                     .from('ceic_usuarios')
-                    .update({ 
-                        expires_at: expiresAtIso, 
+                    .update({
+                        expires_at: expiresAtIso,
                         senha: senha,
-                        nome: nome 
+                        nome: nome
                     })
                     .eq('login', matricula);
                 if (updateError) throw updateError;
@@ -617,7 +642,7 @@ const LoginScreen = ({ onLogin, showNotification }) => {
                     inicio_plantao: new Date().toISOString(),
                     fim_plantao: expiresAtIso
                 }]);
-            
+
             if (histError) console.error("Falha ao registrar histórico do plantão", histError);
 
             showNotification('success', 'Plantão registrado com sucesso! Validade de 12 horas. Faça o login.');
@@ -641,10 +666,10 @@ const LoginScreen = ({ onLogin, showNotification }) => {
             <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center border border-gray-100">
                 {/* CABEÇALHO DO LOGIN ATUALIZADO */}
                 <div className="flex flex-col items-center mb-8 text-center">
-                    <img 
-                        src={logoCeic} 
-                        alt="Logo CEIC Instituto Central" 
-                        className="h-28 w-auto object-contain mb-4 drop-shadow-sm" 
+                    <img
+                        src={logoCeic}
+                        alt="Logo CEIC Instituto Central"
+                        className="h-28 w-auto object-contain mb-4 drop-shadow-sm"
                     />
                     {/* Opcional: Você pode manter ou remover o texto abaixo, já que o logo já diz CEIC */}
                     <h2 className="text-xl font-bold text-gray-800">Acesso ao Sistema</h2>
@@ -673,8 +698,8 @@ const LoginScreen = ({ onLogin, showNotification }) => {
                 </form>
 
                 <div className="mt-6 border-t border-gray-100 pt-4">
-                    <button 
-                        type="button" 
+                    <button
+                        type="button"
                         onClick={() => setIsPlantonistaModalOpen(true)}
                         className="text-xs text-gray-400 hover:text-blue-500 hover:underline transition-colors focus:outline-none"
                     >
@@ -693,7 +718,7 @@ const LoginScreen = ({ onLogin, showNotification }) => {
                             </button>
                         </div>
                         <p className="text-xs text-gray-500 mb-4">Este acesso é exclusivo para plantonistas eventuais do perfil Operacional e expirará automaticamente após 12 horas.</p>
-                        
+
                         <form onSubmit={handlePlantonistaRegister} className="space-y-4" autoComplete="off">
                             <div>
                                 <label className="label">Nome Completo</label>
@@ -738,9 +763,9 @@ const LoanedEquipmentSection = ({ requests, inventory }) => {
 
                 if (invItem && invItem.status !== 'in_use' && invItem.status !== 'allocated' && invItem.status !== 'pickup_requested') return;
 
-                const pendingReturn = requests.find(r => 
-                    (r.kind === 'return_pickup' || r.kind === 'recolhimento' || r.status === 'pickup_requested') && 
-                    (r.status === 'pending' || r.status === 'pickup_requested') && 
+                const pendingReturn = requests.find(r =>
+                    (r.kind === 'return_pickup' || r.kind === 'recolhimento' || r.status === 'pickup_requested') &&
+                    (r.status === 'pending' || r.status === 'pickup_requested') &&
                     splitTagList(r.equipmentTag).includes(tag)
                 );
                 const isTransferring = invItem && (invItem.transferStatus === 'pending' || invItem.transferTo);
@@ -865,7 +890,7 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
     const pending = requests.filter(r => {
         // Ignorar pedidos que são transferências de remanejamento (possuem transfer_to definido)
         if (r.status === 'in_transfer' && r.transfer_to) return false;
-        
+
         if (r.status === 'pending' || r.status === 'waitlisted' || r.status === 'pickup_requested' || r.status === 'in_transfer') return true;
         return false;
     });
@@ -878,9 +903,9 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
             // Disparar popup do sistema operacional (Browser Notification)
             if ("Notification" in window && Notification.permission === "granted") {
                 try {
-                    new Notification("Novo Pedido na CEIC", { 
+                    new Notification("Novo Pedido na CEIC", {
                         body: "Há um novo pedido pendente no dashboard.",
-                        icon: logoCeic 
+                        icon: logoCeic
                     });
                 } catch (e) {
                     if (DEBUG_LOGS) console.log("Erro ao emitir Notification", e);
@@ -890,7 +915,7 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             const ctx = new AudioCtx();
-            
+
             // Toca um beep duplo rápido
             const playBeep = (freq, startTime, duration) => {
                 const osc = ctx.createOscillator();
@@ -899,11 +924,11 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                 gain.connect(ctx.destination);
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
-                
+
                 gain.gain.setValueAtTime(0, ctx.currentTime + startTime);
                 gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + startTime + 0.05);
                 gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + startTime + duration);
-                
+
                 osc.start(ctx.currentTime + startTime);
                 osc.stop(ctx.currentTime + startTime + duration);
             };
@@ -952,7 +977,7 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
             let items = [...arr];
             const nonTevItems = [];
             const tevItemsByPriority = { 1: [], 2: [], 3: [], 4: [] };
-            
+
             items.forEach(req => {
                 if (req.tevPriority != null) {
                     const p = req.tevPriority;
@@ -962,7 +987,7 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                     nonTevItems.push(req);
                 }
             });
-            
+
             const sortedTevItems = [];
             [1, 2, 3, 4].forEach(p => {
                 let pItems = tevItemsByPriority[p];
@@ -989,7 +1014,7 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                     }
                 }
             });
-            
+
             return items.sort((a, b) => {
                 const getWeight = (req) => {
                     if (req.isUrgent) return 100;
@@ -1078,8 +1103,8 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                         encontrada no filtro atual.</div> :
                         <>
                             {sortedSections.novosPedidos.length > 0 && (
-                                <div className="border-2 border-blue-200 rounded-xl overflow-hidden shadow-sm bg-white">
-                                    <div className="bg-blue-50 px-5 py-3 border-b-2 border-blue-200 font-extrabold text-blue-900 text-base flex items-center gap-2">
+                                <div className="border-2 border-blue-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                    <div className="bg-blue-50 px-5 py-3 border-b-2 border-blue-200 rounded-t-[10px] font-extrabold text-blue-900 text-base flex items-center gap-2">
                                         <BadgeCheck size={18} /> Novos Pedidos ({sortedSections.novosPedidos.length})
                                     </div>
                                     <div className="divide-y divide-gray-100">
@@ -1093,8 +1118,8 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                             )}
 
                             {sortedSections.aguardandoConfirmacao.length > 0 && (
-                                <div className="border-2 border-green-200 rounded-xl overflow-hidden shadow-sm bg-white">
-                                    <div className="bg-green-50 px-5 py-3 border-b-2 border-green-200 font-extrabold text-green-900 text-base flex items-center gap-2">
+                                <div className="border-2 border-green-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                    <div className="bg-green-50 px-5 py-3 border-b-2 border-green-200 rounded-t-[10px] font-extrabold text-green-900 text-base flex items-center gap-2">
                                         <ArrowUpRight size={18} /> Aguardando Confirmação do Setor ({sortedSections.aguardandoConfirmacao.length})
                                     </div>
                                     <div className="divide-y divide-gray-100">
@@ -1108,8 +1133,8 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                             )}
 
                             {sortedSections.devolucoes.length > 0 && (
-                                <div className="border-2 border-purple-200 rounded-xl overflow-hidden shadow-sm bg-white">
-                                    <div className="bg-purple-50 px-5 py-3 border-b-2 border-purple-200 font-extrabold text-purple-900 text-base flex items-center gap-2">
+                                <div className="border-2 border-purple-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                    <div className="bg-purple-50 px-5 py-3 border-b-2 border-purple-200 rounded-t-[10px] font-extrabold text-purple-900 text-base flex items-center gap-2">
                                         <Truck size={18} /> Devoluções Solicitadas ({sortedSections.devolucoes.length})
                                     </div>
                                     <div className="divide-y divide-gray-100">
@@ -1123,8 +1148,8 @@ const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showN
                             )}
 
                             {sortedSections.filaEspera.length > 0 && (
-                                <div className="border-2 border-orange-200 rounded-xl overflow-hidden shadow-sm bg-white">
-                                    <div className="bg-orange-50 px-5 py-3 border-b-2 border-orange-200 font-extrabold text-orange-900 text-base flex items-center gap-2">
+                                <div className="border-2 border-orange-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                    <div className="bg-orange-50 px-5 py-3 border-b-2 border-orange-200 rounded-t-[10px] font-extrabold text-orange-900 text-base flex items-center gap-2">
                                         <Clock size={18} /> Fila de Espera ({sortedSections.filaEspera.length})
                                     </div>
                                     <div className="divide-y divide-gray-100">
@@ -1187,13 +1212,13 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
     const isAltoFluxo = normUpper(req.equipmentType) === 'ALTO FLUXO';
     const isInvasivo = normUpper(req.equipmentType) === 'VENTILADOR PULMONAR INVASIVO' || normUpper(req.equipmentType).includes('BACKUP - VENTILADOR MEC');
     const isMultiTag = isCapnografia || isAltoFluxo || isInvasivo;
-    
+
     let multiTagItemsList = [];
     if (isCapnografia) multiTagItemsList = ['MÓDULO DE CAPNOGRAFIA', 'CABO DE CAPNOGRAFIA', 'CÉLULA DE CAPNOGRAFIA'];
     if (isAltoFluxo) multiTagItemsList = ['ALTO FLUXO', 'UMIDIFICADOR'];
     if (isInvasivo) {
         multiTagItemsList = ['VENTILADOR PULMONAR INVASIVO'];
-        
+
         const ventTag = multiTags['VENTILADOR PULMONAR INVASIVO'];
         let needsCassete = false;
         if (ventTag) {
@@ -1205,7 +1230,7 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
                 }
             }
         }
-        
+
         if (needsCassete) {
             multiTagItemsList.push('CASSETE EXPIRATÓRIO');
         }
@@ -1213,7 +1238,7 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
         const hasUmidificacaoAtiva = Array.isArray(req.accessories) && req.accessories.some(a => String(a || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes('UMIDIFICACAO ATIVA'));
         if (hasUmidificacaoAtiva) multiTagItemsList.push('UMIDIFICADOR');
     }
-    
+
 
     useEffect(() => {
         if (!req.equipmentType || req.kind === 'return_pickup') return;
@@ -1431,7 +1456,7 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mb-3">
                         <div className="col-span-2">
-                            <span className="font-semibold">Setor:</span> {req.sector || req.unit || '-'} 
+                            <span className="font-semibold">Setor:</span> {req.sector || req.unit || '-'}
                             <span className="ml-2 font-bold text-blue-700">(R: {req.requester_ramal || req.extension || '-'})</span>
                         </div>
                         <div>
@@ -1510,7 +1535,7 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mb-3 mt-2">
                     <div className="col-span-2">
-                        <span className="font-semibold">Setor:</span> {req.sector || req.unit || '-'} 
+                        <span className="font-semibold">Setor:</span> {req.sector || req.unit || '-'}
                         <span className="ml-2 font-bold text-blue-700">(R: {req.requester_ramal || req.extension || '-'})</span>
                     </div>
                     <div>
@@ -1541,117 +1566,117 @@ const PendingRequestCard = ({ req, inventory, onFulfill, showNotification, onPro
                 )}
                 <div className="mt-3 pt-3 border-t border-gray-100">
 
-                            {req.notificationMessage && (
-                                <div className={`mb-3 border p-3 rounded-lg text-sm flex items-start gap-2 animate-fade-in shadow-sm ${req.notificationType === 'unavailable'
-                                    ? 'bg-red-50 border-red-200 text-red-800'
-                                    : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
-                                    {req.notificationType === 'unavailable' ? <AlertTriangle size={16} /> : <Send size={16} />}
-                                    <div>
-                                        <span className="font-bold block text-xs uppercase mb-0.5 opacity-80">Mensagem da CEIC</span>
-                                        {req.notificationMessage}
-                                    </div>
-                                </div>
-                            )}
-                            {req.kind !== 'recolhimento' && req.status !== 'in_transfer' && (
-                                <div className="flex justify-between items-center mb-2">
-                                    <p className="text-xs font-bold text-gray-500 uppercase">Ações Operacionais</p>
-                                    <div className="flex items-center gap-4">
-                                        <button onClick={() => setIsNotifying(true)} className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
-                                            <Send size={14} /> Notificar
-                                        </button>
-                                        <button data-testid="cancel-request-button" onClick={() => setIsCancelling(true)} className="text-xs font-bold text-red-500 hover:text-red-700 underline underline-offset-2 transition-colors">Cancelar</button>
-                                    </div>
-                                </div>
-                            )}
-                            <div className="flex flex-col gap-2">
-                                <div className="flex-1">
-                                    {req.status === 'in_transfer' ? (
-                                        <div className="bg-green-50 border border-green-200 text-green-900 p-4 rounded-xl text-sm shadow-sm flex items-center gap-3">
-                                            <Send size={18} className="animate-pulse text-green-600" />
-                                            <div>
-                                                <p className="font-bold">Equipamento Alocado</p>
-                                                <p className="text-xs opacity-80">Aguardando confirmação de recebimento na unidade destino.</p>
-                                            </div>
-                                        </div>
-                                    ) : req.status === 'pickup_requested' ? (
-                                        <div className="space-y-2">
-                                            {req.claimedBy && (
-                                                <div className="flex items-center gap-2 bg-purple-50 text-purple-800 p-2 rounded-lg text-sm font-bold border border-purple-200">
-                                                    <Truck size={16} className="animate-pulse" /> Em rota de retirada por: {req.claimedBy}
-                                                </div>
-                                            )}
-                                            {!req.claimedBy && (
-                                                <button onClick={() => {
-                                                    const name = window.prompt("Qual o seu nome?");
-                                                    if(name && name.trim()) onClaimPickup(req.id, name.trim());
-                                                }} className="w-full h-[40px] px-4 rounded-xl bg-indigo-100 text-indigo-700 font-bold hover:bg-indigo-200 flex items-center justify-center shadow-sm">
-                                                    <Truck size={18} className="mr-2" /> Estou indo retirar
-                                                </button>
-                                            )}
-                                            <button onClick={() => onProcessPickup(req)} className="w-full h-[44px] px-4 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 flex items-center justify-center shadow-sm">
-                                                <ClipboardList size={18} className="mr-2" /> Devolução/Triagem
-                                            </button>
-                                        </div>
-                                    ) : String(req.equipmentType || '').trim().toUpperCase() === 'APENAS ACESSÓRIOS' || String(req.equipmentType || '').trim().toUpperCase() === 'APENAS ACESSORIOS' ? (
-                                        <button onClick={() => onFulfill(req, 'ACESSORIOS')} className="w-full h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center shadow-sm">
-                                            <BadgeCheck size={18} className="mr-2" /> Concluir Entrega de Acessórios
-                                        </button>
-                                    ) : isMultiTag ? (
-                                        <div className="flex flex-col gap-3">
-                                            {multiTagItemsList.map((item, idx) => (
-                                                <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
-                                                    <span className="text-xs font-bold text-gray-700 min-w-[160px] truncate"
-                                                        title={item}>{item}:</span>
-                                                    <div className="relative flex-1" data-testid="equipment-tag-input">
-                                                        <Tag className="absolute left-3 top-[14px] text-gray-400 z-10" size={16} />
-                                                        <SearchDropdown
-                                                            value={multiTags[item] || ''}
-                                                            onChange={(val) => setMultiTags({
-                                                                ...multiTags,
-                                                                [item]: val.toUpperCase()
-                                                            })}
-                                                            options={(availableTags[normUpper(item)] || []).filter(Boolean).map(t => ({ value: t, label: t }))}
-                                                            placeholder={`Buscar e selecionar TAG p/ ${item}...`}
-                                                            className="w-full text-sm font-mono pl-[38px] py-[10px]"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ))}
-                                            <button data-testid="confirm-submit-button" onClick={handleConfirm}
-                                                className="h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center whitespace-nowrap mt-1 shadow-sm">
-                                                <BadgeCheck size={18} className="mr-2" /> Confirmar Todos
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            <div className="flex flex-col sm:flex-row items-stretch gap-2">
-                                                <div className="relative flex-1" data-testid="equipment-tag-input">
-                                                    <Tag className="absolute left-3 top-[14px] text-gray-400 z-10" size={16} />
-                                                    <SearchDropdown
-                                                        value={typedTag}
-                                                        onChange={(val) => setTypedTag(val.toUpperCase())}
-                                                        options={(Array.isArray(availableTags) ? availableTags : []).filter(Boolean).map(t => ({ value: t, label: t }))}
-                                                        placeholder="Buscar e selecionar TAG..."
-                                                        className="pl-[38px] font-mono w-full min-h-[44px]"
-                                                    />
-                                                </div>
-                                                <button data-testid="confirm-submit-button" onClick={handleConfirm}
-                                                    className="h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center whitespace-nowrap">
-                                                    <BadgeCheck size={18} className="mr-2" /> Confirmar
-                                                </button>
-                                            </div>
-                                            <p className="text-xs text-gray-400 mt-1">Disp. estoque: <span className="font-bold">{
-                                                inventory ? inventory.filter(i => {
-                                                    const eqType = String(req.equipmentType || '').trim().toUpperCase();
-                                                    const itemType = String(i.type || '').trim().toUpperCase();
-                                                    return itemType === eqType && i.status === 'available';
-                                                }).length : 0
-                                            }</span></p>
-                                        </>
-                                    )}
-                                </div>
+                    {req.notificationMessage && (
+                        <div className={`mb-3 border p-3 rounded-lg text-sm flex items-start gap-2 animate-fade-in shadow-sm ${req.notificationType === 'unavailable'
+                            ? 'bg-red-50 border-red-200 text-red-800'
+                            : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
+                            {req.notificationType === 'unavailable' ? <AlertTriangle size={16} /> : <Send size={16} />}
+                            <div>
+                                <span className="font-bold block text-xs uppercase mb-0.5 opacity-80">Mensagem da CEIC</span>
+                                {req.notificationMessage}
                             </div>
                         </div>
+                    )}
+                    {req.kind !== 'recolhimento' && req.status !== 'in_transfer' && (
+                        <div className="flex justify-between items-center mb-2">
+                            <p className="text-xs font-bold text-gray-500 uppercase">Ações Operacionais</p>
+                            <div className="flex items-center gap-4">
+                                <button onClick={() => setIsNotifying(true)} className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
+                                    <Send size={14} /> Notificar
+                                </button>
+                                <button data-testid="cancel-request-button" onClick={() => setIsCancelling(true)} className="text-xs font-bold text-red-500 hover:text-red-700 underline underline-offset-2 transition-colors">Cancelar</button>
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex-1">
+                            {req.status === 'in_transfer' ? (
+                                <div className="bg-green-50 border border-green-200 text-green-900 p-4 rounded-xl text-sm shadow-sm flex items-center gap-3">
+                                    <Send size={18} className="animate-pulse text-green-600" />
+                                    <div>
+                                        <p className="font-bold">Equipamento Alocado</p>
+                                        <p className="text-xs opacity-80">Aguardando confirmação de recebimento na unidade destino.</p>
+                                    </div>
+                                </div>
+                            ) : req.status === 'pickup_requested' ? (
+                                <div className="space-y-2">
+                                    {req.claimedBy && (
+                                        <div className="flex items-center gap-2 bg-purple-50 text-purple-800 p-2 rounded-lg text-sm font-bold border border-purple-200">
+                                            <Truck size={16} className="animate-pulse" /> Em rota de retirada por: {req.claimedBy}
+                                        </div>
+                                    )}
+                                    {!req.claimedBy && (
+                                        <button onClick={() => {
+                                            const name = window.prompt("Qual o seu nome?");
+                                            if (name && name.trim()) onClaimPickup(req.id, name.trim());
+                                        }} className="w-full h-[40px] px-4 rounded-xl bg-indigo-100 text-indigo-700 font-bold hover:bg-indigo-200 flex items-center justify-center shadow-sm">
+                                            <Truck size={18} className="mr-2" /> Estou indo retirar
+                                        </button>
+                                    )}
+                                    <button onClick={() => onProcessPickup(req)} className="w-full h-[44px] px-4 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 flex items-center justify-center shadow-sm">
+                                        <ClipboardList size={18} className="mr-2" /> Devolução/Triagem
+                                    </button>
+                                </div>
+                            ) : String(req.equipmentType || '').trim().toUpperCase() === 'APENAS ACESSÓRIOS' || String(req.equipmentType || '').trim().toUpperCase() === 'APENAS ACESSORIOS' ? (
+                                <button onClick={() => onFulfill(req, 'ACESSORIOS')} className="w-full h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center shadow-sm">
+                                    <BadgeCheck size={18} className="mr-2" /> Concluir Entrega de Acessórios
+                                </button>
+                            ) : isMultiTag ? (
+                                <div className="flex flex-col gap-3">
+                                    {multiTagItemsList.map((item, idx) => (
+                                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                            <span className="text-xs font-bold text-gray-700 min-w-[160px] truncate"
+                                                title={item}>{item}:</span>
+                                            <div className="relative flex-1" data-testid="equipment-tag-input">
+                                                <Tag className="absolute left-3 top-[14px] text-gray-400 z-20 pointer-events-none" size={16} />
+                                                <SearchDropdown
+                                                    value={multiTags[item] || ''}
+                                                    onChange={(val) => setMultiTags({
+                                                        ...multiTags,
+                                                        [item]: val.toUpperCase()
+                                                    })}
+                                                    options={(availableTags[normUpper(item)] || []).filter(Boolean).map(t => ({ value: t, label: t }))}
+                                                    placeholder={`Buscar e selecionar TAG p/ ${item}...`}
+                                                    className="w-full text-sm font-mono pl-[38px] py-[10px]"
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <button data-testid="confirm-submit-button" onClick={handleConfirm}
+                                        className="h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center whitespace-nowrap mt-1 shadow-sm">
+                                        <BadgeCheck size={18} className="mr-2" /> Confirmar Todos
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="flex flex-col sm:flex-row items-stretch gap-2">
+                                        <div className="relative flex-1" data-testid="equipment-tag-input">
+                                            <Tag className="absolute left-3 top-[14px] text-gray-400 z-20 pointer-events-none" size={16} />
+                                            <SearchDropdown
+                                                value={typedTag}
+                                                onChange={(val) => setTypedTag(val.toUpperCase())}
+                                                options={(Array.isArray(availableTags) ? availableTags : []).filter(Boolean).map(t => ({ value: t, label: t }))}
+                                                placeholder="Buscar e selecionar TAG..."
+                                                className="pl-[38px] font-mono w-full min-h-[44px]"
+                                            />
+                                        </div>
+                                        <button data-testid="confirm-submit-button" onClick={handleConfirm}
+                                            className="h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center whitespace-nowrap">
+                                            <BadgeCheck size={18} className="mr-2" /> Confirmar
+                                        </button>
+                                    </div>
+                                    <p className="text-xs text-gray-400 mt-1">Disp. estoque: <span className="font-bold">{
+                                        inventory ? inventory.filter(i => {
+                                            const eqType = String(req.equipmentType || '').trim().toUpperCase();
+                                            const itemType = String(i.type || '').trim().toUpperCase();
+                                            return itemType === eqType && i.status === 'available';
+                                        }).length : 0
+                                    }</span></p>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
             </div>
             {renderCancelModal()}
             {renderNotifyModal()}
@@ -2149,175 +2174,175 @@ const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist, showNo
                                 )}
                                 <div className="divide-y divide-gray-100 bg-white">
                                     {groupedRequests[groupName].map((req, index) => {
-                            let timerVariantAst = 'pending';
-                            let timerStartAst = req.timestamp;
+                                        let timerVariantAst = 'pending';
+                                        let timerStartAst = req.timestamp;
 
-                            if (req.isWaitlisted) {
-                                timerVariantAst = 'waitlist_ast';
-                                timerStartAst = req.waitlistTime;
-                            } else if (req.notificationType === 'unavailable') {
-                                timerVariantAst = 'unavailable_ast';
-                                timerStartAst = req.notificationTime;
-                            }
+                                        if (req.isWaitlisted) {
+                                            timerVariantAst = 'waitlist_ast';
+                                            timerStartAst = req.waitlistTime;
+                                        } else if (req.notificationType === 'unavailable') {
+                                            timerVariantAst = 'unavailable_ast';
+                                            timerStartAst = req.notificationTime;
+                                        }
 
-                            return (
-                                <div key={`${req.id}-${index}`} data-testid="request-card" className={`p-4 transition-colors ${req.isWaitlisted ? 'bg-orange-50/30'
-                                    : 'hover:bg-gray-50'}`}>
-                                    <div className="flex justify-between items-start">
-                                        <div className="flex items-start gap-3 flex-1">
-                                            <div className={`p-2 rounded-lg ${req.isEmergency ? 'bg-red-100 text-red-600'
-                                                : 'bg-blue-100 text-blue-600'}`}>{req.isEmergency ?
-                                                    <Siren size={20} /> :
-                                                    <Package size={20} />}
-                                            </div>
-                                            <div className="flex-1">
-                                                <h3 data-testid="request-equipment-name" className="font-bold text-gray-800">{req.equipmentType}</h3>
-                                                <p className="text-sm text-gray-600 mt-1">{req.accessories && req.accessories.length > 0
-                                                    ? req.accessories.join(', ') : 'Sem detalhes adicionais'}</p>
-                                                <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                                                    <span className="flex items-center gap-1">
-                                                        <User size={12} /> <span data-testid="request-patient-name">{req.patientName}</span>
-                                                        {(req.patient_mv || req.patientBed) && (
-                                                            <span data-testid="request-patient-mv" className="ml-2 font-mono bg-gray-100 px-1.5 py-0.5 rounded text-[10px]">
-                                                                {req.patient_mv ? `MV: ${req.patient_mv}` : 'MV: N/D'}
-                                                                {req.patientBed ? ` | Leito/Sala: ${req.patientBed}` : ''}
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    <span className="flex items-center gap-1">
-                                                        <Clock size={12} /> {new Date(req.timestamp).toLocaleTimeString()}
-                                                    </span>
-                                                </div>
-
-                                                {req.isWaitlisted && (
-                                                    <div
-                                                        className="mt-3 bg-orange-100 border border-orange-200 text-orange-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold">
-                                                        <div className="flex items-center gap-2">
-                                                            <AlertTriangle size={18} /> EQUIPAMENTO EM FILA DE ESPERA...
+                                        return (
+                                            <div key={`${req.id}-${index}`} data-testid="request-card" className={`p-4 transition-colors ${req.isWaitlisted ? 'bg-orange-50/30'
+                                                : 'hover:bg-gray-50'}`}>
+                                                <div className="flex justify-between items-start">
+                                                    <div className="flex items-start gap-3 flex-1">
+                                                        <div className={`p-2 rounded-lg ${req.isEmergency ? 'bg-red-100 text-red-600'
+                                                            : 'bg-blue-100 text-blue-600'}`}>{req.isEmergency ?
+                                                                <Siren size={20} /> :
+                                                                <Package size={20} />}
                                                         </div>
-                                                        <button onClick={() => {
-                                                            setCancelModalData({
-                                                                reqId: req.id,
-                                                                type: req.equipmentType,
-                                                                reason: '',
-                                                                name: '',
-                                                                badge: '',
-                                                                isAutoReason: false
-                                                            });
-                                                        }} className="px-3 py-1.5 bg-white text-red-600 border border-red-200 font-bold rounded-lg shadow-sm text-xs hover:bg-red-700 transition-colors">Cancelar Solicitação</button>
-                                                    </div>
-                                                )}
+                                                        <div className="flex-1">
+                                                            <h3 data-testid="request-equipment-name" className="font-bold text-gray-800">{req.equipmentType}</h3>
+                                                            <p className="text-sm text-gray-600 mt-1">{req.accessories && req.accessories.length > 0
+                                                                ? req.accessories.join(', ') : 'Sem detalhes adicionais'}</p>
+                                                            <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                                                                <span className="flex items-center gap-1">
+                                                                    <User size={12} /> <span data-testid="request-patient-name">{req.patientName}</span>
+                                                                    {(req.patient_mv || req.patientBed) && (
+                                                                        <span data-testid="request-patient-mv" className="ml-2 font-mono bg-gray-100 px-1.5 py-0.5 rounded text-[10px]">
+                                                                            {req.patient_mv ? `MV: ${req.patient_mv}` : 'MV: N/D'}
+                                                                            {req.patientBed ? ` | Leito/Sala: ${req.patientBed}` : ''}
+                                                                        </span>
+                                                                    )}
+                                                                </span>
+                                                                <span className="flex items-center gap-1">
+                                                                    <Clock size={12} /> {new Date(req.timestamp).toLocaleTimeString()}
+                                                                </span>
+                                                            </div>
 
-                                                {req.status === 'in_transfer' && (
-                                                    (() => {
-                                                        const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
-                                                        const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
-                                                        if (isReceiver) {
-                                                            return (
-                                                                <div className="mt-3 bg-green-50 border border-green-200 text-green-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold">
-                                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                                        <Package size={18} className="animate-pulse shrink-0" /> 
-                                                                        <span>AGUARDANDO CONFIRMAÇÃO... <span className="ml-1 font-mono bg-white px-2 py-0.5 rounded text-green-900 border border-green-300 shadow-sm">TAG(s): {req.equipmentTag}</span></span>
+                                                            {req.isWaitlisted && (
+                                                                <div
+                                                                    className="mt-3 bg-orange-100 border border-orange-200 text-orange-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <AlertTriangle size={18} /> EQUIPAMENTO EM FILA DE ESPERA...
                                                                     </div>
-                                                                    {!isSupervisor09B2 && (
-                                                                        <button onClick={() => openReceiptModal(req)} className="px-3 py-1.5 bg-green-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-green-700 transition-colors flex items-center gap-2">
-                                                                            <CheckCircle size={16} /> Confirmar Recebimento
-                                                                        </button>
+                                                                    <button onClick={() => {
+                                                                        setCancelModalData({
+                                                                            reqId: req.id,
+                                                                            type: req.equipmentType,
+                                                                            reason: '',
+                                                                            name: '',
+                                                                            badge: '',
+                                                                            isAutoReason: false
+                                                                        });
+                                                                    }} className="px-3 py-1.5 bg-white text-red-600 border border-red-200 font-bold rounded-lg shadow-sm text-xs hover:bg-red-700 transition-colors">Cancelar Solicitação</button>
+                                                                </div>
+                                                            )}
+
+                                                            {req.status === 'in_transfer' && (
+                                                                (() => {
+                                                                    const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
+                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
+                                                                    if (isReceiver) {
+                                                                        return (
+                                                                            <div className="mt-3 bg-green-50 border border-green-200 text-green-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold">
+                                                                                <div className="flex items-center gap-2 flex-wrap">
+                                                                                    <Package size={18} className="animate-pulse shrink-0" />
+                                                                                    <span>AGUARDANDO CONFIRMAÇÃO... <span className="ml-1 font-mono bg-white px-2 py-0.5 rounded text-green-900 border border-green-300 shadow-sm">TAG(s): {req.equipmentTag}</span></span>
+                                                                                </div>
+                                                                                {!isSupervisor09B2 && (
+                                                                                    <button onClick={() => openReceiptModal(req)} className="px-3 py-1.5 bg-green-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-green-700 transition-colors flex items-center gap-2">
+                                                                                        <CheckCircle size={16} /> Confirmar Recebimento
+                                                                                    </button>
+                                                                                )}
+                                                                            </div>
+                                                                        );
+                                                                    } else {
+                                                                        return (
+                                                                            <div className="mt-3 bg-orange-50 border border-orange-200 text-orange-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold opacity-75">
+                                                                                <div className="flex items-center gap-2">
+                                                                                    <Send size={18} className="animate-pulse" /> Equipamento em Transferência (Bloqueado)
+                                                                                </div>
+                                                                                <span className="text-xs bg-orange-100 text-orange-700 px-2.5 py-1 rounded-md border border-orange-200">
+                                                                                    Aguardando Aceite da Unidade Destino
+                                                                                </span>
+                                                                            </div>
+                                                                        );
+                                                                    }
+                                                                })()
+                                                            )}
+
+                                                            {req.status === 'pickup_requested' && (
+                                                                <div className="mt-3 p-3 bg-blue-50 text-blue-800 text-sm rounded border border-blue-200">
+                                                                    <strong>Instrução de Devolução:</strong> {req.catalogo_equipamentos?.instrucao_devolucao || "O equipamento deverá ser entregue na CEIC o mais breve possível, em até 2h."}
+                                                                </div>
+                                                            )}
+
+                                                            {req.notificationMessage && !req.isWaitlisted && req.status !== 'approved' && req.status !== 'in_transfer' && (
+                                                                <div className={`mt-3 border p-3 rounded-lg text-sm flex flex-col gap-2 animate-fade-in
+                                    shadow-sm ${req.notificationType === 'unavailable'
+                                                                        ? 'bg-red-50 border-red-200 text-red-800'
+                                                                        : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
+                                                                    <div className="flex items-start gap-2">
+                                                                        <div className="mt-0.5">{req.notificationType === 'unavailable' ?
+                                                                            <AlertTriangle size={16} /> :
+                                                                            <Send size={16} />}
+                                                                        </div>
+                                                                        <div>
+                                                                            <span
+                                                                                className="font-bold block text-xs uppercase mb-0.5 opacity-80">Mensagem
+                                                                                da CEIC</span>
+                                                                            {req.notificationMessage}
+                                                                        </div>
+                                                                    </div>
+                                                                    {req.notificationType === 'unavailable' && (
+                                                                        <div className="flex flex-wrap gap-2 mt-2 pt-2 border-t border-red-200/50">
+                                                                            <button data-testid="waitlist-button" onClick={() => onWaitlist(req.id)} className="px-3 py-1.5 bg-orange-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-orange-700 transition-colors">Aguardar em Fila de Espera</button>
+                                                                            <button onClick={() => openCancelModal(req, true)} className="px-3 py-1.5 bg-red-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-red-700 transition-colors">Cancelar Solicitação</button>
+                                                                        </div>
                                                                     )}
                                                                 </div>
-                                                            );
-                                                        } else {
-                                                            return (
-                                                                <div className="mt-3 bg-orange-50 border border-orange-200 text-orange-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold opacity-75">
-                                                                    <div className="flex items-center gap-2">
-                                                                        <Send size={18} className="animate-pulse" /> Equipamento em Transferência (Bloqueado)
-                                                                    </div>
-                                                                    <span className="text-xs bg-orange-100 text-orange-700 px-2.5 py-1 rounded-md border border-orange-200">
-                                                                        Aguardando Aceite da Unidade Destino
-                                                                    </span>
-                                                                </div>
-                                                            );
-                                                        }
-                                                    })()
-                                                )}
+                                                            )}
 
-                                                {req.status === 'pickup_requested' && (
-                                                    <div className="mt-3 p-3 bg-blue-50 text-blue-800 text-sm rounded border border-blue-200">
-                                                        <strong>Instrução de Devolução:</strong> {req.catalogo_equipamentos?.instrucao_devolucao || "O equipamento deverá ser entregue na CEIC o mais breve possível, em até 2h."}
-                                                    </div>
-                                                )}
 
-                                                {req.notificationMessage && !req.isWaitlisted && req.status !== 'approved' && req.status !== 'in_transfer' && (
-                                                    <div className={`mt-3 border p-3 rounded-lg text-sm flex flex-col gap-2 animate-fade-in
-                                    shadow-sm ${req.notificationType === 'unavailable'
-                                                            ? 'bg-red-50 border-red-200 text-red-800'
-                                                            : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
-                                                        <div className="flex items-start gap-2">
-                                                            <div className="mt-0.5">{req.notificationType === 'unavailable' ?
-                                                                <AlertTriangle size={16} /> :
-                                                                <Send size={16} />}
-                                                            </div>
-                                                            <div>
-                                                                <span
-                                                                    className="font-bold block text-xs uppercase mb-0.5 opacity-80">Mensagem
-                                                                    da CEIC</span>
-                                                                {req.notificationMessage}
-                                                            </div>
                                                         </div>
-                                                        {req.notificationType === 'unavailable' && (
-                                                            <div className="flex flex-wrap gap-2 mt-2 pt-2 border-t border-red-200/50">
-                                                                <button data-testid="waitlist-button" onClick={() => onWaitlist(req.id)} className="px-3 py-1.5 bg-orange-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-orange-700 transition-colors">Aguardar em Fila de Espera</button>
-                                                                <button onClick={() => openCancelModal(req, true)} className="px-3 py-1.5 bg-red-600 text-white font-bold rounded-lg shadow-sm text-xs hover:bg-red-700 transition-colors">Cancelar Solicitação</button>
-                                                            </div>
-                                                        )}
                                                     </div>
-                                                )}
-
-
-                                            </div>
-                                        </div>
-                                        <div className="flex flex-col items-end gap-2 ml-4 shrink-0">
-                                            <div className="flex items-center gap-2">
-                                                {!isSupervisor09B2 && req.status !== 'approved' && req.status !== 'in_transfer' && (
-                                                    <button onClick={() => openCancelModal(req, false)} className="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded text-xs font-bold transition-colors border border-red-100 flex items-center gap-1" title="Cancelar Pedido">
-                                                        <XCircle size={14} /> Cancelar
-                                                    </button>
-                                                )}
-                                                {req.status === 'in_transfer' ? (
-                                                    (() => {
-                                                        const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
-                                                        const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
-                                                        if (isReceiver) {
-                                                            return (
-                                                                <span className="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800 border border-purple-200">
-                                                                    RECEBIMENTO PENDENTE
+                                                    <div className="flex flex-col items-end gap-2 ml-4 shrink-0">
+                                                        <div className="flex items-center gap-2">
+                                                            {!isSupervisor09B2 && req.status !== 'approved' && req.status !== 'in_transfer' && (
+                                                                <button onClick={() => openCancelModal(req, false)} className="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded text-xs font-bold transition-colors border border-red-100 flex items-center gap-1" title="Cancelar Pedido">
+                                                                    <XCircle size={14} /> Cancelar
+                                                                </button>
+                                                            )}
+                                                            {req.status === 'in_transfer' ? (
+                                                                (() => {
+                                                                    const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
+                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
+                                                                    if (isReceiver) {
+                                                                        return (
+                                                                            <span className="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                                                                                RECEBIMENTO PENDENTE
+                                                                            </span>
+                                                                        );
+                                                                    } else {
+                                                                        return (
+                                                                            <span className="text-xs font-bold px-2 py-1 rounded bg-orange-100 text-orange-800 border border-orange-200 animate-pulse">
+                                                                                EQUIPAMENTO EM TRANSFERÊNCIA
+                                                                            </span>
+                                                                        );
+                                                                    }
+                                                                })()
+                                                            ) : (
+                                                                <span data-testid="request-status" className={`text-xs font-bold px-2 py-1 rounded ${req.isWaitlisted
+                                                                    ? 'bg-orange-100 text-orange-800' : (req.status === 'approved'
+                                                                        ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800')}`}>
+                                                                    {req.isWaitlisted ? 'FILA DE ESPERA' : (req.status === 'approved' ? 'EM CURSO' :
+                                                                        'PENDENTE')}
                                                                 </span>
-                                                            );
-                                                        } else {
-                                                            return (
-                                                                <span className="text-xs font-bold px-2 py-1 rounded bg-orange-100 text-orange-800 border border-orange-200 animate-pulse">
-                                                                    EQUIPAMENTO EM TRANSFERÊNCIA
-                                                                </span>
-                                                            );
-                                                        }
-                                                    })()
-                                                ) : (
-                                                    <span data-testid="request-status" className={`text-xs font-bold px-2 py-1 rounded ${req.isWaitlisted
-                                                        ? 'bg-orange-100 text-orange-800' : (req.status === 'approved'
-                                                            ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800')}`}>
-                                                        {req.isWaitlisted ? 'FILA DE ESPERA' : (req.status === 'approved' ? 'EM CURSO' :
-                                                            'PENDENTE')}
-                                                    </span>
-                                                )}
+                                                            )}
+                                                        </div>
+                                                        {(req.status === 'pending' || req.isWaitlisted || req.status === 'waitlisted') &&
+                                                            <LiveTimer startTime={timerStartAst} variant={timerVariantAst}
+                                                                slaLimitSeconds={getSlaInfo(req).secs} />}
+                                                        <p className="text-xs text-gray-400 mt-1">{new Date(req.timestamp).toLocaleDateString()}</p>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            {(req.status === 'pending' || req.isWaitlisted || req.status === 'waitlisted') &&
-                                                <LiveTimer startTime={timerStartAst} variant={timerVariantAst}
-                                                    slaLimitSeconds={getSlaInfo(req).secs} />}
-                                            <p className="text-xs text-gray-400 mt-1">{new Date(req.timestamp).toLocaleDateString()}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
+                                        );
                                     })}
                                 </div>
                             </div>
@@ -2371,13 +2396,13 @@ const AdminDirectDeliveryForm = ({ onDirectDelivery, showNotification, inventory
                 </div>
                 <button onClick={onBack} className="text-sm font-bold text-purple-600 hover:text-purple-800 underline transition-colors">Alterar Setor</button>
             </div>
-            
+
             <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label className="label">TAG do Equipamento (Apenas disponíveis) *</label>
-                        <SearchDropdown 
-                            value={tag} 
+                        <SearchDropdown
+                            value={tag}
                             onChange={setTag}
                             options={availableEquipment.map(eq => ({ value: eq.tag, label: `${eq.tag} - ${eq.type || eq.model}` }))}
                             placeholder="Selecione ou busque a TAG do equipamento..."
@@ -2563,7 +2588,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
         let level = 4;
         const scoreNum = parseInt(tevScoreValue, 10);
         const hasIndication = (keyword) => tevIndications.some(i => normUpper(i).includes(normUpper(keyword)));
-        
+
         if (patientType === 'Perioperatório' && (hasIndication('Neurocirurgia') || hasIndication('Politrauma'))) {
             level = 1;
         } else if (patientType === 'Obstétrica' && (hasIndication('Cirurgia fetal') || hasIndication('duração > 2 horas') || hasIndication('risco de perda sanguínea') || hasIndication('Instabilidade hemodinâmica'))) {
@@ -2654,16 +2679,16 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
                 if (isTevCompressorType(selectedItem)) {
                     if (!patientType) { showNotification('error', 'Preencha o Tipo de Paciente.'); return null; }
                     if (!tevScoreValue) { showNotification('error', 'Preencha o valor do Score TEV.'); return null; }
-                    
+
                     const scoreNum = parseInt(tevScoreValue, 10);
                     let tevPriorityLevel = 4;
-                    
+
                     if (tevScoreType === 'Caprini' && (scoreNum < 1 || scoreNum > 5)) { showNotification('error', 'Score Caprini inválido (deve ser entre 1 e 5).'); return null; }
                     if (tevScoreType === 'Pádua' && (scoreNum < 1 || scoreNum > 4)) { showNotification('error', 'Score Pádua inválido (deve ser entre 1 e 4).'); return null; }
                     if (tevScoreType === 'Obst.' && (scoreNum < 1 || scoreNum > 3)) { showNotification('error', 'Score Obstétrico inválido (deve ser entre 1 e 3).'); return null; }
 
                     const hasIndication = (keyword) => tevIndications.some(i => normUpper(i).includes(normUpper(keyword)));
-                    
+
                     if (patientType === 'Perioperatório' && (hasIndication('Neurocirurgia') || hasIndication('Politrauma'))) {
                         tevPriorityLevel = 1;
                     } else if (patientType === 'Obstétrica' && (hasIndication('Cirurgia fetal') || hasIndication('duração > 2 horas') || hasIndication('risco de perda sanguínea') || hasIndication('Instabilidade hemodinâmica'))) {
@@ -2680,7 +2705,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
 
                     requestTevGroup = patientType;
                     requestTevPriority = tevPriorityLevel;
-                    
+
                     extras.push(`Paciente: ${patientType}`);
                     extras.push(`Score TEV: ${tevScoreType} (${tevScoreValue})`);
                     if (tevIndications.length > 0) {
@@ -2739,13 +2764,13 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
     const getSurgicalBlock = () => {
         const login = String(userProfile?.login || '').toUpperCase();
         const sector = String(sectorSelo || '').toUpperCase();
-        
+
         if (login.includes('BLOCO1') || sector.includes('BLOCO1')) return 'CC_BLOCO1';
         if (login.includes('BLOCO2') || sector.includes('BLOCO2')) return 'CC_BLOCO2';
         if (login.includes('BLOCO3') || sector.includes('BLOCO3')) return 'CC_BLOCO3';
         if (login.includes('BLOCO4') || sector.includes('BLOCO4')) return 'CC_BLOCO4';
         if (login === '10B1' || sector === '10B1' || login.includes('PS') || sector.includes('PS') || login.includes('PRONTO SOCORRO') || sector.includes('PRONTO SOCORRO')) return '10B1';
-        
+
         if (sector.includes('CIRURG') || sector.includes('CENTRO CIRÚRGICO')) return 'ANY_CC';
         return null;
     };
@@ -2757,7 +2782,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
         }
 
         const loginOrSector = getSurgicalBlock();
-            
+
         if (loginOrSector) {
             const pBedNum = parseInt(patientBed, 10);
             let isValid = true;
@@ -2766,7 +2791,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
             else if (loginOrSector === 'CC_BLOCO3' && ![24, 25, 29, 30].includes(pBedNum)) isValid = false;
             else if (loginOrSector === '10B1' && ![21, 22, 23, 26, 27, 28].includes(pBedNum)) isValid = false;
             else if (loginOrSector === 'CC_BLOCO4' && ![31, 32, 33, 34].includes(pBedNum)) isValid = false;
-            
+
             if (!isValid) {
                 showNotification('error', 'Essa sala não pertence ao bloco cirúrgico selecionado.');
                 return;
@@ -2785,9 +2810,9 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
         if (!requesterBadge.trim() || !patientMV.trim() || !patientName.trim() || !patientBed.trim()) {
             showNotification('error', 'Preencha os dados do paciente.'); return;
         }
-        
+
         const loginOrSector = getSurgicalBlock();
-            
+
         if (loginOrSector) {
             const pBedNum = parseInt(patientBed, 10);
             let isValid = true;
@@ -2796,7 +2821,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
             else if (loginOrSector === 'CC_BLOCO3' && ![24, 25, 29, 30].includes(pBedNum)) isValid = false;
             else if (loginOrSector === '10B1' && ![21, 22, 23, 26, 27, 28].includes(pBedNum)) isValid = false;
             else if (loginOrSector === 'CC_BLOCO4' && ![31, 32, 33, 34].includes(pBedNum)) isValid = false;
-            
+
             if (!isValid) {
                 showNotification('error', 'Essa sala não pertence ao bloco cirúrgico selecionado.');
                 return;
@@ -2904,7 +2929,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
                 <div data-testid="request-equipment-type">
                     <label className="label text-lg text-blue-800 font-bold">Categoria do Equipamento</label>
                     <SearchDropdown value={category} onChange={handleCategoryChange}
-                        options={dynamicCategoryOptions} placeholder="Selecione a categoria..." className="border-blue-200 bg-blue-50/30 h-[50px] text-lg font-medium" />
+                        options={dynamicCategoryOptions} placeholder="Selecione a categoria..." className="border-blue-200 bg-white h-[50px] text-lg font-medium" />
                 </div>
 
                 {category && normUpper(category).includes('VENTILATORIA') && (() => {
@@ -2943,7 +2968,7 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
                                     }}
                                         options={optionsDropdown} placeholder="Selecione o tipo..." />
                                 </div>
-                                
+
                                 {isAccessoryOnly && (
                                     <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200 animate-fade-in">
                                         <label className="label text-yellow-800 font-bold mb-2">Para qual equipamento você precisa de acessórios?</label>
@@ -2967,12 +2992,12 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
                                             ))}
                                         </div>
                                         <p className="text-xs text-blue-600 mt-2 font-bold">Selecionados: {selectedVentAccessories.length > 0 ? selectedVentAccessories.join(', ') : 'Nenhum'}</p>
-                                        
+
                                         {activeTypeForAccessories === 'VENTILADOR PULMONAR INVASIVO' && selectedVentAccessories.includes('Outros') && (
                                             <div className="mt-4">
                                                 <label className="label text-blue-800 font-bold mb-2">Especifique o outro acessório:</label>
-                                                <input 
-                                                    type="text" 
+                                                <input
+                                                    type="text"
                                                     value={ventOtherAccessory}
                                                     onChange={(e) => setVentOtherAccessory(e.target.value)}
                                                     className="input w-full border-blue-200 focus:border-blue-500 focus:ring-blue-500 text-sm"
@@ -2983,8 +3008,8 @@ const NewRequestForm = ({ onCreateRequest, showNotification, sectorSelo, onBack,
                                         {activeTypeForAccessories === 'VENTILADOR PULMONAR INVASIVO' && selectedVentAccessories.length > 0 && (
                                             <div className="mt-4">
                                                 <label className="label text-blue-800 font-bold mb-2">Observações Adicionais (Opcional):</label>
-                                                <input 
-                                                    type="text" 
+                                                <input
+                                                    type="text"
                                                     value={ventObservation}
                                                     onChange={(e) => setVentObservation(e.target.value)}
                                                     className="input w-full border-blue-200 focus:border-blue-500 focus:ring-blue-500 text-sm"
@@ -3252,9 +3277,9 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
     const proceed = (overrideTag) => {
         const tagToUse = typeof overrideTag === 'string' ? overrideTag : typedTag;
         if (!tagToUse.trim()) { showNotification('error', 'Digite a TAG do equipamento.'); return; }
-        
+
         const foundItem = typeof overrideTag === 'string' ? inventory.find(i => normUpper(i.tag) === normUpper(tagToUse)) : found;
-        
+
         if (!foundItem) { showNotification('error', 'TAG não encontrada.'); return; }
         if (foundItem && (foundItem.status === 'cleaning' || foundItem.status === 'maintenance')) {
             showNotification('error', `A TAG ${foundItem.tag} já está em ${foundItem.status === 'cleaning' ? 'higienização' : 'manutenção'}.`);
@@ -3274,10 +3299,10 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
 
         let parts = [];
         if (expectedTypes.length > 0) {
-            parts = inventory.filter(e => 
-                e.status === foundItem.status && 
-                e.location === foundItem.location && 
-                e.patient_mv === foundItem.patient_mv && 
+            parts = inventory.filter(e =>
+                e.status === foundItem.status &&
+                e.location === foundItem.location &&
+                e.patient_mv === foundItem.patient_mv &&
                 Boolean(foundItem.patient_mv) &&
                 expectedTypes.some(et => normUpper(e.type).includes(et)) &&
                 e.tag !== foundItem.tag
@@ -3309,13 +3334,13 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
         }
 
         setIsSubmitting(true);
-        
+
         // Retorna o item principal
         const ok = await onReturnByTag({
             tag: normUpper(typedTag), hasDefect: isDefective, defectDescription: defectDesc.trim(),
             returnedAllAccessories, unitNotified, patientDamage, notificationNumber
         });
-        
+
         if (ok) {
             // Retorna as partes do kit selecionadas
             for (const kitItem of kitParts) {
@@ -3341,7 +3366,7 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
             setUnitNotified(false); setPatientDamage(false); setNotificationNumber('');
             setKitParts([]); setSelectedKitTags(new Set()); setExtraTagsToReturn([]); setExtraTagSearch('');
         }
-        
+
         setIsSubmitting(false);
     };
 
@@ -3353,7 +3378,7 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
                     <div className="space-y-4">
                         <label className="label">Digite a TAG do Equipamento</label>
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 z-20 pointer-events-none" size={16} />
                             {initialData ? (
                                 <input
                                     type="text"
@@ -3390,8 +3415,8 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
                                 <div className="space-y-2">
                                     {kitParts.map(part => (
                                         <label key={part.tag} className="flex items-center gap-3 p-3 bg-white rounded-lg border border-orange-100 cursor-pointer hover:border-orange-300 transition-colors">
-                                            <input 
-                                                type="checkbox" 
+                                            <input
+                                                type="checkbox"
                                                 className="w-5 h-5 text-orange-600 rounded focus:ring-orange-500"
                                                 checked={selectedKitTags.has(part.tag)}
                                                 onChange={() => handleKitPartToggle(part.tag)}
@@ -3407,8 +3432,8 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
                                     <label className="text-xs font-bold text-orange-900 block mb-1">Voltou alguma parte com TAG diferente? (Opcional)</label>
                                     <div className="flex gap-2 items-center relative">
                                         <div className="flex-1">
-                                            <SearchDropdown 
-                                                value={extraTagSearch} 
+                                            <SearchDropdown
+                                                value={extraTagSearch}
                                                 onChange={(val) => {
                                                     const tag = normUpper(val);
                                                     if (tag && !extraTagsToReturn.includes(tag)) {
@@ -3416,9 +3441,9 @@ const ReturnView = ({ inventory, onReturnByTag, showNotification, initialData })
                                                     }
                                                     setExtraTagSearch('');
                                                 }}
-                                                options={returnOptions.filter(o => !extraTagsToReturn.includes(o.value) && o.value !== found?.tag)} 
-                                                placeholder="Pesquisar TAG do acessório extra..." 
-                                                className="w-full text-sm font-mono uppercase" 
+                                                options={returnOptions.filter(o => !extraTagsToReturn.includes(o.value) && o.value !== found?.tag)}
+                                                placeholder="Pesquisar TAG do acessório extra..."
+                                                className="w-full text-sm font-mono uppercase"
                                             />
                                         </div>
                                     </div>
@@ -3812,7 +3837,7 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
                 linkedTags.add(uTag.tag);
             }
         }
-        
+
         if (t === 'MODULO DE CAPNOGRAFIA' || t === 'MÓDULO DE CAPNOGRAFIA') {
             const cabos = myEquipments.filter(e => normUpper(e.type) === 'CABO DE CAPNOGRAFIA' && !linkedTags.has(e.tag));
             const caboTag = cabos.find(c => {
@@ -3851,16 +3876,16 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
                 unitKey = loc || 'Desconhecido';
             }
         }
-        
+
         let typeKey = item.type || item.model || 'Desconhecido';
         const tUpper = normUpper(typeKey);
-        
+
         if (tUpper === 'CABO DE CAPNOGRAFIA' || tUpper === 'CELULA DE CAPNOGRAFIA' || tUpper === 'CÉLULA DE CAPNOGRAFIA') {
             typeKey = 'Capnografia - Acessórios Avulsos';
         } else if (tUpper === 'CASSETE EXPIRATÓRIO' || tUpper === 'CASSETE EXPIRATORIO' || tUpper === 'UMIDIFICADOR') {
             typeKey = 'Acessórios Avulsos (Ventilação/Alto Fluxo)';
         }
-        
+
         if (!acc[unitKey]) acc[unitKey] = {};
         if (!acc[unitKey][typeKey]) acc[unitKey][typeKey] = [];
         acc[unitKey][typeKey].push(item);
@@ -3876,7 +3901,7 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
     const confirmReturn = async () => {
         if (!collaboratorName || !collaboratorBadge) { showNotification('error', 'Preencha todos os campos obrigatórios.'); return; }
         if (hasIssue === 'Sim' && !issueDescription.trim()) { showNotification('error', 'Descreva o problema identificado.'); return; }
-        
+
         // Separa as requisições para a devolução e aguarda para evitar race condition
         await onRequestPickup({
             equipmentTag: selectedItem.tag, collaboratorName, collaboratorBadge, hasIssue, issueDescription
@@ -3923,7 +3948,7 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
         if (selectedItem.pairedCassete) tagPayload += `, ${selectedItem.pairedCassete.tag}`;
         if (selectedItem.pairedCapnoCabo) tagPayload += `, ${selectedItem.pairedCapnoCabo.tag}`;
         if (selectedItem.pairedCapnoCelula) tagPayload += `, ${selectedItem.pairedCapnoCelula.tag}`;
-        
+
         onTransferEquipment({
             equipmentTag: tagPayload, destination: destinationSector, destinationBed,
             collaboratorName, collaboratorBadge, transferPatientName, transferPatientMV
@@ -3953,7 +3978,7 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
             return;
         }
         setConfirmingReceiptTag(selectedItem.tag);
-        
+
         let ok = false;
         if (receiptActionType === 'transfer') {
             const pedido = requests.find(r => normUpper(r.equipmentTag).includes(normUpper(selectedItem.tag)) && r.status === 'in_transfer');
@@ -3966,7 +3991,7 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
         } else {
             ok = await onConfirmReceipt({ equipmentTag: selectedItem.tag, collaboratorName, collaboratorBadge });
         }
-        
+
         setConfirmingReceiptTag(null);
         if (ok) setReceiptModalOpen(false);
     };
@@ -4202,138 +4227,138 @@ const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPickup, onT
                                         </div>
                                         <div className="divide-y divide-gray-100">
                                             {groupedEquipments[unitName][modelName].sort((a, b) => (a.tag || '').localeCompare(b.tag || '')).map(item => {
-                                    const pickupRequest = requests.find(r => r.status === 'pickup_requested' && splitTagList(r.equipmentTag).includes(normUpper(item.tag)));
-                                    const isPendingPickup = !!pickupRequest;
-                                    const isBeingTriaged = item.status === 'pickup_requested' && !isPendingPickup;
+                                                const pickupRequest = requests.find(r => r.status === 'pickup_requested' && splitTagList(r.equipmentTag).includes(normUpper(item.tag)));
+                                                const isPendingPickup = !!pickupRequest;
+                                                const isBeingTriaged = item.status === 'pickup_requested' && !isPendingPickup;
 
-                                    const isPendingTransferToMe = (sameText(item.transferTo, sector) || sameText(item.transferTo, userProfile?.login)) && item.transferStatus === 'in_transit';
-                                    const isMyItemTransferring = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && item.transferStatus === 'in_transit';
-                                    const isRejected = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && item.transferStatus === 'rejected';
-                                    const canTransfer = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && (!item.transferStatus || item.transferStatus === 'completed');
-                                    const needsReceiptConfirmation = false;
+                                                const isPendingTransferToMe = (sameText(item.transferTo, sector) || sameText(item.transferTo, userProfile?.login)) && item.transferStatus === 'in_transit';
+                                                const isMyItemTransferring = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && item.transferStatus === 'in_transit';
+                                                const isRejected = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && item.transferStatus === 'rejected';
+                                                const canTransfer = (sameText(item.location, sector) || sameText(item.location, userProfile?.login)) && (!item.transferStatus || item.transferStatus === 'completed');
+                                                const needsReceiptConfirmation = false;
 
-                                    // BUSCA O PEDIDO VINCULADO PARA PEGAR O NOME DO PACIENTE
-                                    const pedidoRelacionado = (requests || []).find(r => r.equipmentTag?.includes(normUpper(item.tag)));
-                                    const displayPatientName = item.patientName || pedidoRelacionado?.patientName || 'Paciente não identificado';
-                                    
-                                    // Pela nova regra: specificLocation é a sala/leito oficial do equipamento (origem se em trânsito, destino se aceito).
-                                    const displayPatientBed = item.specificLocation || item.patientBed || item.patientbed || item.patient_bed || pedidoRelacionado?.patientBed || pedidoRelacionado?.patientbed || pedidoRelacionado?.patient_bed || '';
-                                    
-                                    // Regra de Rótulo (Sala vs Leito)
-                                    const sectorUpper = String(sector || userProfile?.login || '').toUpperCase();
-                                    const isCCorOBST = sectorUpper.includes('CC_') || sectorUpper === '09B2' || sectorUpper === '10B1' || sectorUpper.includes('OBSTETRICO');
-                                    const locLabel = isCCorOBST ? 'Sala' : 'Leito';
+                                                // BUSCA O PEDIDO VINCULADO PARA PEGAR O NOME DO PACIENTE
+                                                const pedidoRelacionado = (requests || []).find(r => r.equipmentTag?.includes(normUpper(item.tag)));
+                                                const displayPatientName = item.patientName || pedidoRelacionado?.patientName || 'Paciente não identificado';
 
-                                    return (
-                                        <div key={item.id} className={`p-4 flex flex-col hover:bg-blue-50/30 transition-colors
+                                                // Pela nova regra: specificLocation é a sala/leito oficial do equipamento (origem se em trânsito, destino se aceito).
+                                                const displayPatientBed = item.specificLocation || item.patientBed || item.patientbed || item.patient_bed || pedidoRelacionado?.patientBed || pedidoRelacionado?.patientbed || pedidoRelacionado?.patient_bed || '';
+
+                                                // Regra de Rótulo (Sala vs Leito)
+                                                const sectorUpper = String(sector || userProfile?.login || '').toUpperCase();
+                                                const isCCorOBST = sectorUpper.includes('CC_') || sectorUpper === '09B2' || sectorUpper === '10B1' || sectorUpper.includes('OBSTETRICO');
+                                                const locLabel = isCCorOBST ? 'Sala' : 'Leito';
+
+                                                return (
+                                                    <div key={item.id} className={`p-4 flex flex-col hover:bg-blue-50/30 transition-colors
                                 ${isPendingTransferToMe ? 'bg-green-50/30' : ''}`}>
-                                            <div className="flex items-center justify-between">
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <Tag size={16} className="text-gray-400" />
-                                                        <span
-                                                            className="font-mono font-bold text-gray-700 text-lg">{item.tag}</span>
-                                                        {isPendingTransferToMe && <span
-                                                            className="text-xs bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full font-bold shadow-sm animate-pulse">Recebimento
-                                                            Pendente</span>}
-                                                        {isMyItemTransferring && <span
-                                                            className="text-xs bg-orange-100 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full font-bold">Aguardando
-                                                            aceite em {item.transferTo}{item.transferToBed ? `
+                                                        <div className="flex items-center justify-between">
+                                                            <div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <Tag size={16} className="text-gray-400" />
+                                                                    <span
+                                                                        className="font-mono font-bold text-gray-700 text-lg">{item.tag}</span>
+                                                                    {isPendingTransferToMe && <span
+                                                                        className="text-xs bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full font-bold shadow-sm animate-pulse">Recebimento
+                                                                        Pendente</span>}
+                                                                    {isMyItemTransferring && <span
+                                                                        className="text-xs bg-orange-100 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full font-bold">Aguardando
+                                                                        aceite em {item.transferTo}{item.transferToBed ? `
                                                 (${item.transferToBed})` : ''}</span>}
-                                                        {isRejected && <span
-                                                            className="text-xs bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 rounded-full font-bold animate-pulse">Remanejamento
-                                                            Recusado!</span>}
-                                                    </div>
-                                                    <div className="text-sm text-gray-500 mt-2 flex flex-wrap items-center gap-3">
-                                                        {item.patient_mv === '99999999' ? (
-                                                            <span className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-md text-orange-800 shadow-sm font-bold">
-                                                                <Package size={14} className="text-orange-500" />
-                                                                ESTADO: EQUIPAMENTO DE BACKUP
-                                                            </span>
-                                                        ) : (item.patient_mv || displayPatientName !== 'Paciente não identificado' || displayPatientBed) ? (
-                                                            <span
-                                                                className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-md text-gray-700 shadow-sm">
-                                                                <User size={14} className="text-blue-500" />
-                                                                <span className="font-bold">{displayPatientName}</span>
-                                                                <span className="text-xs text-gray-400 font-mono">
-                                                                    ({item.patient_mv ? `MV: ${item.patient_mv}` : 'MV: N/D'}{displayPatientBed ? ` | ${locLabel}: ${displayPatientBed}` : ''})
-                                                                </span>
-                                                            </span>
-                                                        ) : null}
-                                                        
-                                                        {item.pairedCassete && (
-                                                            <span className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md text-blue-800 shadow-sm text-xs font-medium">
-                                                                <Tag size={12} className="text-blue-500" />
-                                                                Cassete Vinculado: <span className="font-bold font-mono">{item.pairedCassete.tag}</span>
-                                                            </span>
-                                                        )}
-                                                        {item.pairedUmidificador && (
-                                                            <span className="flex items-center gap-1.5 bg-green-50 border border-green-200 px-2.5 py-1 rounded-md text-green-800 shadow-sm text-xs font-medium">
-                                                                <Tag size={12} className="text-green-500" />
-                                                                Umidificador Vinculado: <span className="font-bold font-mono">{item.pairedUmidificador.tag}</span>
-                                                            </span>
-                                                        )}
-                                                        {item.pairedCapnoCabo && (
-                                                            <span className="flex items-center gap-1.5 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md text-teal-800 shadow-sm text-xs font-medium">
-                                                                <Tag size={12} className="text-teal-500" />
-                                                                Cabo Vinculado: <span className="font-bold font-mono">{item.pairedCapnoCabo.tag}</span>
-                                                            </span>
-                                                        )}
-                                                        {item.pairedCapnoCelula && (
-                                                            <span className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-md text-indigo-800 shadow-sm text-xs font-medium">
-                                                                <Tag size={12} className="text-indigo-500" />
-                                                                Célula Vinculada: <span className="font-bold font-mono">{item.pairedCapnoCelula.tag}</span>
-                                                            </span>
-                                                        )}
-                                                        {isPendingTransferToMe && <span
-                                                            className="text-gray-600 font-medium ml-2 flex items-center gap-1"><MapPin size={14} /> Origem:
-                                                            {item.location} {item.specificLocation ? `- Sala/Leito: ${item.specificLocation}` : ''}</span>}
-                                                    </div>
-                                                </div>
+                                                                    {isRejected && <span
+                                                                        className="text-xs bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 rounded-full font-bold animate-pulse">Remanejamento
+                                                                        Recusado!</span>}
+                                                                </div>
+                                                                <div className="text-sm text-gray-500 mt-2 flex flex-wrap items-center gap-3">
+                                                                    {item.patient_mv === '99999999' ? (
+                                                                        <span className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-md text-orange-800 shadow-sm font-bold">
+                                                                            <Package size={14} className="text-orange-500" />
+                                                                            ESTADO: EQUIPAMENTO DE BACKUP
+                                                                        </span>
+                                                                    ) : (item.patient_mv || displayPatientName !== 'Paciente não identificado' || displayPatientBed) ? (
+                                                                        <span
+                                                                            className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-md text-gray-700 shadow-sm">
+                                                                            <User size={14} className="text-blue-500" />
+                                                                            <span className="font-bold">{displayPatientName}</span>
+                                                                            <span className="text-xs text-gray-400 font-mono">
+                                                                                ({item.patient_mv ? `MV: ${item.patient_mv}` : 'MV: N/D'}{displayPatientBed ? ` | ${locLabel}: ${displayPatientBed}` : ''})
+                                                                            </span>
+                                                                        </span>
+                                                                    ) : null}
 
-                                                {isPendingPickup ? (
-                                                    <div className="mt-2 p-2 bg-blue-50 text-blue-800 text-sm rounded border border-blue-200">
-                                                        <strong>Instrução de Devolução:</strong> {pickupRequest?.catalogo_equipamentos?.instrucao_devolucao || "O equipamento deverá ser entregue na CEIC o mais breve possível, em até 2h."}
+                                                                    {item.pairedCassete && (
+                                                                        <span className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md text-blue-800 shadow-sm text-xs font-medium">
+                                                                            <Tag size={12} className="text-blue-500" />
+                                                                            Cassete Vinculado: <span className="font-bold font-mono">{item.pairedCassete.tag}</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {item.pairedUmidificador && (
+                                                                        <span className="flex items-center gap-1.5 bg-green-50 border border-green-200 px-2.5 py-1 rounded-md text-green-800 shadow-sm text-xs font-medium">
+                                                                            <Tag size={12} className="text-green-500" />
+                                                                            Umidificador Vinculado: <span className="font-bold font-mono">{item.pairedUmidificador.tag}</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {item.pairedCapnoCabo && (
+                                                                        <span className="flex items-center gap-1.5 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md text-teal-800 shadow-sm text-xs font-medium">
+                                                                            <Tag size={12} className="text-teal-500" />
+                                                                            Cabo Vinculado: <span className="font-bold font-mono">{item.pairedCapnoCabo.tag}</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {item.pairedCapnoCelula && (
+                                                                        <span className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-md text-indigo-800 shadow-sm text-xs font-medium">
+                                                                            <Tag size={12} className="text-indigo-500" />
+                                                                            Célula Vinculada: <span className="font-bold font-mono">{item.pairedCapnoCelula.tag}</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {isPendingTransferToMe && <span
+                                                                        className="text-gray-600 font-medium ml-2 flex items-center gap-1"><MapPin size={14} /> Origem:
+                                                                        {item.location} {item.specificLocation ? `- Sala/Leito: ${item.specificLocation}` : ''}</span>}
+                                                                </div>
+                                                            </div>
+
+                                                            {isPendingPickup ? (
+                                                                <div className="mt-2 p-2 bg-blue-50 text-blue-800 text-sm rounded border border-blue-200">
+                                                                    <strong>Instrução de Devolução:</strong> {pickupRequest?.catalogo_equipamentos?.instrucao_devolucao || "O equipamento deverá ser entregue na CEIC o mais breve possível, em até 2h."}
+                                                                </div>
+                                                            ) : isBeingTriaged ? (
+                                                                <div className="mt-2 p-3 bg-purple-50 text-purple-800 text-sm rounded border border-purple-200 font-medium">
+                                                                    Equipamento recepcionado na CEIC
+                                                                </div>
+                                                            ) : (
+                                                                <div className="flex items-center gap-2">
+                                                                    {isPendingTransferToMe ? (
+                                                                        <button onClick={() => handleConfirmTransferClick(item)} className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-700 rounded-lg border border-green-200 hover:bg-green-100 font-bold text-sm transition-colors shadow-sm">
+                                                                            <CheckCircle size={16} /> Aceitar
+                                                                        </button>
+                                                                    ) : isMyItemTransferring ? (
+                                                                        <span className="text-sm text-gray-400 font-medium italic mr-2">Bloqueado em
+                                                                            trânsito...</span>
+                                                                    ) : needsReceiptConfirmation ? (
+                                                                        !isSupervisor09B2 && (
+                                                                            <button onClick={() => handleReceiptClick(item)} disabled={confirmingReceiptTag === item.tag} className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg border border-blue-200 hover:bg-blue-100 font-bold text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
+                                                                                <CheckCircle size={16} /> {confirmingReceiptTag === item.tag ? 'Confirmando...' : 'Confirmar Recebimento'}
+                                                                            </button>
+                                                                        )
+                                                                    ) : (
+                                                                        !isSupervisor09B2 && (
+                                                                            <>
+                                                                                <button onClick={() => handleTransferClick(item)} className="flex items-center gap-2 px-3 py-2 bg-purple-50 text-purple-700 rounded-lg border border-purple-200 hover:bg-purple-100 font-bold text-sm transition-colors shadow-sm">
+                                                                                    <Send size={16} /> Remanejar
+                                                                                </button>
+                                                                                <button onClick={() => handleReturnClick(item)} className="flex items-center gap-2 px-3 py-2 bg-red-50 text-red-600 rounded-lg border border-red-100 hover:bg-red-100 font-bold text-sm transition-colors shadow-sm">
+                                                                                    <LogOut size={16} /> Devolver
+                                                                                </button>
+                                                                            </>
+                                                                        )
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                ) : isBeingTriaged ? (
-                                                    <div className="mt-2 p-3 bg-purple-50 text-purple-800 text-sm rounded border border-purple-200 font-medium">
-                                                        Equipamento recepcionado na CEIC
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex items-center gap-2">
-                                                        {isPendingTransferToMe ? (
-                                                            <button onClick={() => handleConfirmTransferClick(item)} className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-700 rounded-lg border border-green-200 hover:bg-green-100 font-bold text-sm transition-colors shadow-sm">
-                                                                <CheckCircle size={16} /> Aceitar
-                                                            </button>
-                                                        ) : isMyItemTransferring ? (
-                                                            <span className="text-sm text-gray-400 font-medium italic mr-2">Bloqueado em
-                                                                trânsito...</span>
-                                                        ) : needsReceiptConfirmation ? (
-                                                            !isSupervisor09B2 && (
-                                                                <button onClick={() => handleReceiptClick(item)} disabled={confirmingReceiptTag === item.tag} className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg border border-blue-200 hover:bg-blue-100 font-bold text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                                                                    <CheckCircle size={16} /> {confirmingReceiptTag === item.tag ? 'Confirmando...' : 'Confirmar Recebimento'}
-                                                                </button>
-                                                            )
-                                                        ) : (
-                                                            !isSupervisor09B2 && (
-                                                                <>
-                                                                    <button onClick={() => handleTransferClick(item)} className="flex items-center gap-2 px-3 py-2 bg-purple-50 text-purple-700 rounded-lg border border-purple-200 hover:bg-purple-100 font-bold text-sm transition-colors shadow-sm">
-                                                                        <Send size={16} /> Remanejar
-                                                                    </button>
-                                                                    <button onClick={() => handleReturnClick(item)} className="flex items-center gap-2 px-3 py-2 bg-red-50 text-red-600 rounded-lg border border-red-100 hover:bg-red-100 font-bold text-sm transition-colors shadow-sm">
-                                                                        <LogOut size={16} /> Devolver
-                                                                    </button>
-                                                                </>
-                                                            )
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
+                                                );
+                                            })}
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -4650,7 +4675,7 @@ const ShiftHandoverView = ({ inventory, requests }) => {
             <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2 px-4 md:px-0">
                 <ClipboardCheck className="text-blue-600" /> Gestão do Plantão
             </h2>
-            
+
             <AdminDashboard inventory={inventory} requests={requests} hideMetrics={true} />
         </div>
     );
@@ -4671,20 +4696,20 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
     const [isReturnsGeraisExpanded, setIsReturnsGeraisExpanded] = useState(false);
     const [isReturnsVentExpanded, setIsReturnsVentExpanded] = useState(false);
 
-    const activeInventory = (inventory || []).filter(i => 
+    const activeInventory = (inventory || []).filter(i =>
         i.status !== 'inativo' && i.status !== 'inactive'
     );
 
     const availableItems = activeInventory.filter(i => i.status === 'available').length;
-    const inUseItems = activeInventory.filter(i => 
-        ['in_use', 'allocated', 'pickup_requested', 'in_transit', 'awaiting_acceptance'].includes(i.status) || 
-        i.transfer_status === 'in_transit' || 
+    const inUseItems = activeInventory.filter(i =>
+        ['in_use', 'allocated', 'pickup_requested', 'in_transit', 'awaiting_acceptance'].includes(i.status) ||
+        i.transfer_status === 'in_transit' ||
         i.transferStatus === 'in_transit'
     ).length;
     const maintenanceItems = activeInventory.filter(i => i.status === 'maintenance' || i.status === 'preventive').length;
     const cleaningItems = activeInventory.filter(i => i.status === 'cleaning').length;
     const backupItems = activeInventory.filter(i => i.status === 'backup').length;
-    
+
     const totalItems = availableItems + inUseItems + maintenanceItems + cleaningItems + backupItems;
     const calcPct = (val) => totalItems === 0 ? 0 : Math.round((val / totalItems) * 100);
 
@@ -4701,7 +4726,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
     }; const filteredRequests = requests.filter(r => isWithinRange(r.timestamp));
 
     const approvedRequests = filteredRequests.filter(r => ['approved', 'aprovado', 'delivered', 'completed', 'in_transit', 'in_transfer'].includes(r.status) && !normUpper(r.equipmentType || '').includes('TRANSPORTE'));
-    
+
     const completedReturnsList = filteredRequests.filter(r => ['return_pickup', 'recolhimento'].includes(r.kind) && ['completed', 'concluido'].includes(r.status))
         .sort((a, b) => new Date(b.fulfilledAt || b.timestamp).getTime() - new Date(a.fulfilledAt || a.timestamp).getTime());
     const completedReturns = completedReturnsList.length;
@@ -4709,7 +4734,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
     const returnsGerais = [];
     const returnsVent = [];
     const ventKeywords = ['ALTO FLUXO', 'CASSETE', 'GERADOR DE FLUXO', 'UMIDIFICADOR', 'VENTILADOR', 'VENTILOMETRO', 'MANOVACUOMETRO', 'APENAS ACESSORIOS', 'BACKUP'];
-    
+
     completedReturnsList.forEach(r => {
         const type = r.equipmentType || '';
         if (ventKeywords.some(vb => normUpper(type).includes(vb))) {
@@ -4733,42 +4758,42 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
 
     const waitlistHistory = filteredRequests.filter(r => r.waitlistTime !== null);
     const totalWaitlisted = waitlistHistory.length;
-    
+
     const calculateWaitTime = (req) => {
         if (!req.waitlistTime) return 0;
         const start = new Date(req.waitlistTime).getTime();
         let end;
         if (req.status === 'waitlisted') {
-            end = new Date().getTime(); 
+            end = new Date().getTime();
         } else {
-            end = req.notificationTime ? new Date(req.notificationTime).getTime() : 
-                  (req.fulfilled_at ? new Date(req.fulfilled_at).getTime() : new Date().getTime());
+            end = req.notificationTime ? new Date(req.notificationTime).getTime() :
+                (req.fulfilled_at ? new Date(req.fulfilled_at).getTime() : new Date().getTime());
         }
-        return Math.floor(Math.max(0, end - start) / (1000 * 60)); 
+        return Math.floor(Math.max(0, end - start) / (1000 * 60));
     };
 
     let totalWaitTimeMins = 0;
-    
+
     const waitlistDetails = waitlistHistory.map(req => {
         const timeMins = calculateWaitTime(req);
         totalWaitTimeMins += timeMins;
-        
+
         let waitStatus = 'Aguardando';
         if (['approved', 'aprovado', 'delivered', 'completed', 'in_transit', 'in_transfer'].includes(req.status)) waitStatus = 'Atendido';
         else if (['canceled', 'cancelado', 'cancelled'].includes(req.status)) waitStatus = 'Cancelado';
-        
+
         return {
             ...req,
             timeMins,
             waitStatus
         };
-    }).sort((a, b) => new Date(b.waitlistTime).getTime() - new Date(a.waitlistTime).getTime()); 
-    
+    }).sort((a, b) => new Date(b.waitlistTime).getTime() - new Date(a.waitlistTime).getTime());
+
     const waitlistedCompleted = waitlistDetails.filter(r => r.waitStatus === 'Atendido').length;
     const waitlistedCanceled = waitlistDetails.filter(r => r.waitStatus === 'Cancelado').length;
     const waitlistedCurrent = waitlistDetails.filter(r => r.waitStatus === 'Aguardando').length;
     const avgWaitTimeMins = totalWaitlisted > 0 ? Math.round(totalWaitTimeMins / totalWaitlisted) : 0;
-    
+
     const formatWaitTime = (mins) => {
         if (mins < 60) return `${mins} min`;
         const h = Math.floor(mins / 60);
@@ -4791,15 +4816,15 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                 return normType.includes(v);
             });
             const groupKey = isVent ? 'VENTILATORIA' : 'GERAIS';
-            
+
             const type = item.type || 'NÃO ESPECIFICADO';
             const model = item.model || 'NÃO ESPECIFICADO';
             const key = `${type}::${model}`;
-            
+
             const normStatus = String(item.status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
             const normLoc = String(item.location || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
             const isInactive = normStatus === 'INATIVO' || normStatus === 'INACTIVE' || normLoc.includes('INATIVO');
-            
+
             if (!groups[groupKey][key]) {
                 groups[groupKey][key] = { type, model, ativo: 0, inativo: 0, total: 0 };
             }
@@ -4810,7 +4835,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
             }
             groups[groupKey][key].total += 1;
         });
-        
+
         return {
             vent: Object.values(groups.VENTILATORIA).sort((a, b) => a.type.localeCompare(b.type) || a.model.localeCompare(b.model)),
             gerais: Object.values(groups.GERAIS).sort((a, b) => a.type.localeCompare(b.type) || a.model.localeCompare(b.model))
@@ -4924,7 +4949,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                             <div className="bg-white rounded-xl shadow-sm border border-green-200 overflow-hidden animate-fade-in my-2">
                                 <div className="bg-white divide-y divide-gray-50">
                                     <div className="flex flex-col">
-                                        <button 
+                                        <button
                                             onClick={() => setIsGeraisExpanded(!isGeraisExpanded)}
                                             className="flex justify-between items-center py-3 px-4 text-sm hover:bg-gray-50 transition-colors focus:outline-none w-full text-left"
                                         >
@@ -4955,7 +4980,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                         )}
                                     </div>
                                     <div className="flex flex-col">
-                                        <button 
+                                        <button
                                             onClick={() => setIsVentExpanded(!isVentExpanded)}
                                             className="flex justify-between items-center py-3 px-4 text-sm hover:bg-gray-50 transition-colors focus:outline-none w-full text-left"
                                         >
@@ -4999,12 +5024,12 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                 {isReturnsAnalysisOpen ? <ChevronUp size={16} className="text-purple-400" /> : <ChevronDown size={16} className="text-purple-400" />}
                             </div>
                         </button>
-                        
+
                         {isReturnsAnalysisOpen && (
                             <div className="bg-white rounded-xl shadow-sm border border-purple-200 overflow-hidden animate-fade-in my-2">
                                 <div className="bg-white divide-y divide-gray-50">
                                     <div className="flex flex-col">
-                                        <button 
+                                        <button
                                             onClick={() => setIsReturnsGeraisExpanded(!isReturnsGeraisExpanded)}
                                             className="flex justify-between items-center py-3 px-4 text-sm hover:bg-gray-50 transition-colors focus:outline-none w-full text-left"
                                         >
@@ -5034,7 +5059,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                         )}
                                     </div>
                                     <div className="flex flex-col">
-                                        <button 
+                                        <button
                                             onClick={() => setIsReturnsVentExpanded(!isReturnsVentExpanded)}
                                             className="flex justify-between items-center py-3 px-4 text-sm hover:bg-gray-50 transition-colors focus:outline-none w-full text-left"
                                         >
@@ -5078,7 +5103,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                 {isWaitlistAnalysisOpen ? <ChevronUp size={16} className="text-orange-400" /> : <ChevronDown size={16} className="text-orange-400" />}
                             </div>
                         </button>
-                        
+
                         {isWaitlistAnalysisOpen && (
                             <div className="bg-white rounded-xl shadow-sm border border-orange-200 overflow-hidden animate-fade-in my-2">
                                 <div className="bg-orange-50 p-3 border-b border-orange-100 flex flex-col gap-3">
@@ -5092,7 +5117,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                         <div className="flex flex-col items-center"><span className="text-orange-600 text-[9px] uppercase">Tempo Médio</span><span className="text-orange-700">{formatWaitTime(avgWaitTimeMins)}</span></div>
                                     </div>
                                 </div>
-                                
+
                                 <div className="max-h-[500px] overflow-y-auto">
                                     {waitlistDetails.length > 0 ? (
                                         <div className="p-3 space-y-4">
@@ -5128,9 +5153,8 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                                             <div key={item.id} className={`p-3 flex flex-col hover:bg-gray-50 gap-2 ${item.waitStatus === 'Cancelado' ? 'opacity-70' : ''}`}>
                                                                 <div className="flex justify-between items-start">
                                                                     <p className="font-bold text-gray-800 text-sm">{item.equipmentType}</p>
-                                                                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                                                                        item.waitStatus === 'Atendido' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                                                                    }`}>{item.waitStatus}</span>
+                                                                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${item.waitStatus === 'Atendido' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                                                                        }`}>{item.waitStatus}</span>
                                                                 </div>
                                                                 <p className="text-[11px] text-gray-500">Setor: <span className="font-bold">{item.sector}</span> | Entrada: {new Date(item.waitlistTime).toLocaleString('pt-BR')}</p>
                                                                 <p className="text-[11px] text-gray-400">Paciente: <span className="font-medium text-gray-600">{item.patientName}</span> (MV: {item.patient_mv})</p>
@@ -5161,7 +5185,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                 {isCanceledAnalysisOpen ? <ChevronUp size={16} className="text-red-400" /> : <ChevronDown size={16} className="text-red-400" />}
                             </div>
                         </button>
-                        
+
                         {isCanceledAnalysisOpen && (
                             <div className="bg-white rounded-xl shadow-sm border border-red-200 overflow-hidden animate-fade-in my-2">
                                 <div className="bg-red-50 p-3 border-b border-red-100 flex flex-col gap-3">
@@ -5172,7 +5196,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                                         <div className="flex flex-col items-center"><span className="text-gray-500 text-[9px] uppercase">Total</span><span className="text-gray-800">{totalCanceled}</span></div>
                                     </div>
                                 </div>
-                                
+
                                 <div className="max-h-[500px] overflow-y-auto">
                                     {canceledRequestsList.length > 0 ? (
                                         <div className="p-3 space-y-4">
@@ -5209,7 +5233,7 @@ const AdminDashboard = ({ inventory, requests, hideMetrics = false }) => {
                     <h3 className="font-bold text-gray-800 flex items-center gap-2 mb-4">
                         <Database size={18} className="text-gray-500" /> Consolidação de Equipamentos (Estoque Total)
                     </h3>
-                    
+
                     <div className="space-y-6">
                         {/* Assistência Ventilatória */}
                         <div>
@@ -5360,7 +5384,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
         try {
             let startTs = String(historyStartDate);
             if (startTs.includes(' ') && !startTs.includes('T')) startTs = startTs.replace(' ', 'T');
-            
+
             let endTs = String(historyEndDate);
             if (endTs.includes(' ') && !endTs.includes('T')) endTs = endTs.replace(' ', 'T');
 
@@ -5372,7 +5396,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                 .order('data_transferencia', { ascending: false });
 
             if (error) throw error;
-            
+
             const enriched = (data || []).map(log => {
                 const eq = inventory.find(i => i.id === log.equipamento_id);
                 return {
@@ -5600,11 +5624,11 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                 <div className="modal-overlay z-[60]">
                     <div className="bg-white p-6 rounded-2xl shadow-2xl max-w-4xl w-full animate-fade-in max-h-[85vh] flex flex-col">
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2"><Link2 className="text-orange-600"/> Acessórios Órfãos / Retidos</h3>
+                            <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2"><Link2 className="text-orange-600" /> Acessórios Órfãos / Retidos</h3>
                             <button onClick={() => setIsRegroupModalOpen(false)}><X className="text-gray-400" /></button>
                         </div>
                         <p className="text-sm text-gray-600 mb-4">Abaixo estão os acessórios de kits (Cabos, Células, Cassetes, Umidificadores) que ficaram retidos nos setores após o recolhimento do equipamento principal. Você pode forçar o retorno deles para a CEIC clicando em "Devolver para CEIC".</p>
-                        
+
                         <div className="flex-1 overflow-y-auto mb-4 border border-gray-100 rounded-xl relative min-h-[300px]">
                             <table className="w-full text-left text-sm">
                                 <thead className="bg-gray-50 border-b border-gray-100 sticky top-0 shadow-sm">
@@ -5619,8 +5643,8 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                         const isAccessory = normUpper(e.type).includes('CABO DE CAPNOGRAFIA') || normUpper(e.type).includes('CELULA DE CAPNOGRAFIA') || normUpper(e.type).includes('CÉLULA DE CAPNOGRAFIA') || normUpper(e.type).includes('CASSETE') || normUpper(e.type).includes('UMIDIFICADOR');
                                         return isAccessory && e.location !== 'CEIC' && e.status !== 'inativo' && e.status !== 'maintenance';
                                     }).length === 0 && (
-                                        <tr><td colSpan="3" className="p-8 text-center text-gray-400">Nenhum acessório órfão encontrado nos setores. Todos estão na base ou acompanhando pacientes.</td></tr>
-                                    )}
+                                            <tr><td colSpan="3" className="p-8 text-center text-gray-400">Nenhum acessório órfão encontrado nos setores. Todos estão na base ou acompanhando pacientes.</td></tr>
+                                        )}
                                     {inventory.filter(e => {
                                         const isAccessory = normUpper(e.type).includes('CABO DE CAPNOGRAFIA') || normUpper(e.type).includes('CELULA DE CAPNOGRAFIA') || normUpper(e.type).includes('CÉLULA DE CAPNOGRAFIA') || normUpper(e.type).includes('CASSETE') || normUpper(e.type).includes('UMIDIFICADOR');
                                         return isAccessory && e.location !== 'CEIC' && e.status !== 'inativo' && e.status !== 'maintenance';
@@ -5639,7 +5663,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                                     <button onClick={async () => {
                                                         if (window.confirm(`Tem certeza que este ${acc.type} (${acc.tag}) foi recolhido fisicamente e deve ser retornado à base CEIC?`)) {
                                                             if (onReturnByTag) {
-                                                                await onReturnByTag({tag: acc.tag, hasDefect: false, defectDescription: '', returnedAllAccessories: true, unitNotified: false, patientDamage: false, notificationNumber: ''});
+                                                                await onReturnByTag({ tag: acc.tag, hasDefect: false, defectDescription: '', returnedAllAccessories: true, unitNotified: false, patientDamage: false, notificationNumber: '' });
                                                                 showNotification('success', 'Acessório devolvido para a base e reagrupado ao estoque!');
                                                                 if (linkingAccessory?.id === acc.id) setLinkingAccessory(null);
                                                             } else {
@@ -5658,23 +5682,23 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                         </div>
                         {linkingAccessory && (
                             <div className="mt-2 p-4 border border-purple-200 bg-purple-50 rounded-xl animate-fade-in shadow-sm">
-                                <h4 className="font-bold text-purple-900 mb-2 flex items-center gap-2"><Link2 size={16}/> Vincular "{linkingAccessory.tag}" a qual Equipamento Principal?</h4>
+                                <h4 className="font-bold text-purple-900 mb-2 flex items-center gap-2"><Link2 size={16} /> Vincular "{linkingAccessory.tag}" a qual Equipamento Principal?</h4>
                                 <div className="flex flex-col md:flex-row gap-3 items-center">
                                     <div className="flex-1 w-full relative">
-                                        <input 
-                                            list="mainEquipmentsList" 
-                                            className="input w-full bg-white font-mono uppercase" 
-                                            placeholder="Digite ou selecione a TAG do equipamento principal..." 
+                                        <input
+                                            list="mainEquipmentsList"
+                                            className="input w-full bg-white font-mono uppercase"
+                                            placeholder="Digite ou selecione a TAG do equipamento principal..."
                                             value={targetLinkTag}
                                             onChange={(e) => setTargetLinkTag(e.target.value.toUpperCase())}
                                         />
                                         <datalist id="mainEquipmentsList">
                                             {inventory.filter(e => {
                                                 if (e.tag === linkingAccessory.tag || e.status === 'inativo') return false;
-                                                
+
                                                 const accType = normUpper(linkingAccessory.type);
                                                 const mainType = normUpper(e.type);
-                                                
+
                                                 if (accType.includes('CAPNOGRAFIA')) {
                                                     return mainType.includes('MODULO DE CAPNOGRAFIA') || mainType.includes('MÓDULO DE CAPNOGRAFIA');
                                                 } else if (accType.includes('CASSETE') || accType.includes('UMIDIFICADOR')) {
@@ -5784,7 +5808,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                         <button onClick={() => openModal(item)} className="p-2 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded-lg transition-colors" title="Editar">
                                             <Edit size={18} />
                                         </button>
-                                        <button onClick={() => { 
+                                        <button onClick={() => {
                                             const confirmText = window.prompt('ATENÇÃO: A exclusão permanente apaga todo o histórico.\n\nPara inativar o equipamento (RECOMENDADO), feche este aviso e altere o status para "Inativo (Baixa)" clicando no botão Editar.\n\nSe você realmente precisa EXCLUIR do banco de dados, digite a palavra EXCLUIR abaixo:');
                                             if (confirmText === 'EXCLUIR') {
                                                 onDelete(item.id);
@@ -5851,17 +5875,17 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                                 </thead>
                                                 <tbody>
                                                     ${timelineLogs.map((log, index) => {
-                                                        const prevLog = timelineLogs[index - 1];
-                                                        let durationStr = '-';
-                                                        if (prevLog) {
-                                                            const diffMs = new Date(prevLog.data_transferencia).getTime() - new Date(log.data_transferencia).getTime();
-                                                            const diffHrs = Math.floor(diffMs / 3600000);
-                                                            const diffMins = Math.floor((diffMs % 3600000) / 60000);
-                                                            durationStr = `${diffHrs}h ${diffMins}m`;
-                                                        }
-                                                        const resp = String(log.responsavel_badge || 'SISTEMA');
-                                                        const respFmt = resp.includes('::') ? `${resp.split('::')[0]} (${resp.split('::')[1]})` : resp;
-                                                        return `
+                                        const prevLog = timelineLogs[index - 1];
+                                        let durationStr = '-';
+                                        if (prevLog) {
+                                            const diffMs = new Date(prevLog.data_transferencia).getTime() - new Date(log.data_transferencia).getTime();
+                                            const diffHrs = Math.floor(diffMs / 3600000);
+                                            const diffMins = Math.floor((diffMs % 3600000) / 60000);
+                                            durationStr = `${diffHrs}h ${diffMins}m`;
+                                        }
+                                        const resp = String(log.responsavel_badge || 'SISTEMA');
+                                        const respFmt = resp.includes('::') ? `${resp.split('::')[0]} (${resp.split('::')[1]})` : resp;
+                                        return `
                                                             <tr>
                                                                 <td>${new Date(log.data_transferencia).toLocaleString('pt-BR')}</td>
                                                                 <td><strong>${log.setor_origem || 'CEIC'}</strong> ➔ <strong>${log.setor_destino}</strong></td>
@@ -5870,7 +5894,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                                                 <td class="obs">${log.observacoes || '-'}</td>
                                                             </tr>
                                                         `;
-                                                    }).join('')}
+                                    }).join('')}
                                                 </tbody>
                                             </table>
                                             <script>window.onload = function() { window.print(); window.close(); }</script>
@@ -5908,7 +5932,7 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
                                                         <time className="font-mono text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded">{new Date(log.data_transferencia).toLocaleString('pt-BR')}</time>
                                                         {durationStr && <div className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded">{durationStr}</div>}
                                                     </div>
-                                                    
+
                                                     <div className="flex items-center gap-3 mb-4">
                                                         <div className="flex-1 bg-slate-50 p-2 rounded border border-slate-100 text-center">
                                                             <div className="text-[10px] text-slate-400 uppercase font-bold">Origem</div>
@@ -5923,12 +5947,12 @@ const AdminFleetCRUD = ({ inventory, onAdd, onEdit, onDelete, showNotification, 
 
                                                     <div className="flex flex-col gap-1 text-sm bg-slate-50 p-2 rounded">
                                                         <div className="text-xs text-slate-500 font-bold flex items-center gap-1">
-                                                            <User size={12}/> Responsável pela Movimentação
+                                                            <User size={12} /> Responsável pela Movimentação
                                                         </div>
                                                         <div className="font-medium text-slate-800">{String(log.responsavel_badge || 'SISTEMA').split('::')[0]}</div>
                                                         {String(log.responsavel_badge || '').includes('::') && <div className="text-xs text-slate-500">{String(log.responsavel_badge).split('::')[1]}</div>}
                                                     </div>
-                                                    
+
                                                     {log.observacoes && (
                                                         <div className="mt-3 text-xs bg-red-50 text-red-700 p-2 rounded border border-red-100">
                                                             <strong>Observação/Defeito:</strong> {log.observacoes}
@@ -5983,7 +6007,7 @@ const AdminIndicators = ({ inventory, requests }) => {
             let allData = [];
             let from = 0;
             const step = 1000;
-            
+
             while (true) {
                 const { data, error } = await supabase
                     .from('pedidos')
@@ -5991,10 +6015,10 @@ const AdminIndicators = ({ inventory, requests }) => {
                     .gte('created_at', new Date(startDate).toISOString())
                     .lte('created_at', new Date(endDate).toISOString())
                     .range(from, from + step - 1);
-                
+
                 if (error) throw error;
                 if (!data || data.length === 0) break;
-                
+
                 allData = allData.concat(data);
                 if (data.length < step) break; // Finished loading all pages
                 from += step;
@@ -6094,8 +6118,8 @@ const AdminIndicators = ({ inventory, requests }) => {
             approvedRequestsWithTime.length : 0;
     const avgFulfillmentHours = Math.floor(avgFulfillmentTimeMs / 3600000);
     const avgFulfillmentMins = Math.floor((avgFulfillmentTimeMs % 3600000) / 60000);
-    const formattedTMA = approvedRequestsWithTime.length > 0 ? (avgFulfillmentHours > 0 
-        ? `${avgFulfillmentHours}h ${avgFulfillmentMins.toString().padStart(2, '0')}m` 
+    const formattedTMA = approvedRequestsWithTime.length > 0 ? (avgFulfillmentHours > 0
+        ? `${avgFulfillmentHours}h ${avgFulfillmentMins.toString().padStart(2, '0')}m`
         : `${avgFulfillmentMins}m`) : '--';
 
     const slaComplianceRate = approvedRequestsWithTime.length > 0 ? Math.round((slaMetCount /
@@ -6412,11 +6436,41 @@ const GlobalStyles = () => (
                                         padding: 0.75rem;
                                         outline: none;
                                         transition: all 0.15s;
+                                        background-color: #ffffff;
+                                        opacity: 1;
+                                        position: relative;
                                     }
 
-                                    .input:focus {
-                                        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.5);
-                                        border-color: #2563eb;
+                                    .input:focus,
+                                    .input:focus-within,
+                                    input.input:focus,
+                                    select.input:focus,
+                                    textarea.input:focus,
+                                    .search-dropdown-open,
+                                    .search-dropdown-open > .input {
+                                        background-color: #ffffff !important;
+                                        opacity: 1 !important;
+                                        position: relative;
+                                        z-index: 9999 !important;
+                                        border-color: #2563eb !important;
+                                        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25), 0 10px 25px -5px rgba(0, 0, 0, 0.15) !important;
+                                    }
+
+                                    div:has(> .search-dropdown-open),
+                                    div:has(> div > .search-dropdown-open),
+                                    div:has(> div > div > .search-dropdown-open),
+                                    [data-testid="pending-request-card"]:has(.search-dropdown-open),
+                                    [data-testid="pending-request-card"]:focus-within,
+                                    [data-testid="request-equipment-type"]:has(.search-dropdown-open),
+                                    [data-testid="request-equipment-item"]:has(.search-dropdown-open),
+                                    [data-testid="equipment-tag-input"]:has(.search-dropdown-open) {
+                                        position: relative;
+                                        z-index: 9990 !important;
+                                    }
+
+                                    .overflow-hidden:has(.search-dropdown-open),
+                                    .overflow-hidden:has(.input:focus) {
+                                        overflow: visible !important;
                                     }
 
                                     .label {
@@ -6435,7 +6489,7 @@ const GlobalStyles = () => (
 
                                         to {
                                             opacity: 1;
-                                            transform: translateY(0);
+                                            transform: none;
                                         }
                                     }
 
@@ -6821,7 +6875,7 @@ const AdminSupportView = ({ userProfile, showNotification }) => {
         };
 
         const { error } = await supabase.from('ceic_suporte').update(payload).eq('id', id);
-        
+
         if (error) {
             showNotification('error', 'Erro ao salvar o atendimento.');
         } else {
@@ -6840,7 +6894,7 @@ const AdminSupportView = ({ userProfile, showNotification }) => {
                     <Activity size={18} />
                 </button>
             </div>
-            
+
             {loading ? (
                 <div className="text-center p-12 text-gray-400">Carregando chamados...</div>
             ) : chamados.length === 0 ? (
@@ -6862,27 +6916,27 @@ const AdminSupportView = ({ userProfile, showNotification }) => {
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 text-gray-700 whitespace-pre-wrap">
                                 {c.mensagem}
                             </div>
-                            
+
                             <div className="mt-2 border-t pt-4">
                                 {c.atendido_em ? (
                                     <div className="bg-green-50 p-4 rounded-xl border border-green-200">
                                         <div className="flex items-center gap-2 mb-2 text-green-800 font-bold text-sm">
-                                            <CheckCircle size={16} /> 
+                                            <CheckCircle size={16} />
                                             Atendido por {c.atendido_por} em {new Date(c.atendido_em).toLocaleString('pt-BR')}
                                         </div>
                                         <p className="text-gray-700 text-sm whitespace-pre-wrap mt-2">{c.resposta}</p>
                                     </div>
                                 ) : (
                                     <div className="flex flex-col gap-2">
-                                        <label className="text-sm font-bold text-gray-600 flex items-center gap-2"><CheckCircle size={16}/> Registrar Atendimento:</label>
-                                        <textarea 
-                                            className="input text-sm min-h-[80px]" 
+                                        <label className="text-sm font-bold text-gray-600 flex items-center gap-2"><CheckCircle size={16} /> Registrar Atendimento:</label>
+                                        <textarea
+                                            className="input text-sm min-h-[80px]"
                                             placeholder="O que foi feito para resolver este chamado?"
                                             value={respostas[c.id] || ''}
-                                            onChange={(e) => setRespostas({...respostas, [c.id]: e.target.value})}
+                                            onChange={(e) => setRespostas({ ...respostas, [c.id]: e.target.value })}
                                         ></textarea>
                                         <div className="flex justify-end mt-2">
-                                            <button 
+                                            <button
                                                 onClick={() => handleSalvarAtendimento(c.id)}
                                                 className="px-4 py-2 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
                                             >
@@ -7060,7 +7114,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
     const [historyData, setHistoryData] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [selectedReport, setSelectedReport] = useState(null);
-    
+
     const [enfermeiroResp, setEnfermeiroResp] = useState('');
     const [equipe, setEquipe] = useState([{ nome: '', matricula: '' }]);
     const [observacoes, setObservacoes] = useState('');
@@ -7068,37 +7122,37 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
 
     const summary = useMemo(() => {
         const groups = {};
-        
+
         (inventory || []).forEach(item => {
             if (!item) return;
             const normStatus = String(item.status || '').toLowerCase().trim();
             const normLoc = String(item.location || '').toLowerCase().trim();
-            
+
             // Ignorar inativos (status inativo ou se preencheram Inativo no local)
             if (normStatus === 'inativo' || normStatus === 'inactive' || normStatus === 'backup' || normLoc.includes('inativo') || normLoc === 'inativo (baixa)') return;
             let type = item.type || 'NÃO ESPECIFICADO';
             const model = item.model || 'NÃO ESPECIFICADO';
-            
+
             const upperModel = String(model).toUpperCase();
             const upperType = String(type).toUpperCase();
-            
+
             if (upperModel.includes('CAPNO') || upperType.includes('CAPNO')) {
                 type = 'Capnografia (Módulos e Acessórios)';
             }
             const status = item.status || 'available';
-            
+
             if (!groups[type]) groups[type] = {};
             if (!groups[type][model]) {
                 groups[type][model] = { available: 0, in_use: 0, maintenance: 0, preventive: 0, cleaning: 0, irregular: 0, total: 0 };
             }
-            
+
             const stats = groups[type][model];
             stats.total += 1;
-            
+
             const isTransferring = item.transferStatus === 'in_transit' || item.transferStatus === 'pending' || item.transferTo;
             const isPickupRequested = status === 'pickup_requested';
             const isInUse = status === 'in_use' || status === 'allocated' || isTransferring || isPickupRequested;
-            
+
             if (isInUse) stats.in_use += 1;
             else if (status === 'available') stats.available += 1;
             else if (status === 'maintenance') stats.maintenance += 1;
@@ -7106,12 +7160,12 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
             else if (status === 'cleaning') stats.cleaning += 1;
             else stats.irregular += 1;
         });
-        
+
         return groups;
     }, [inventory]);
 
     const handleAddMember = () => setEquipe([...equipe, { nome: '', matricula: '' }]);
-    
+
     const handleMemberChange = (index, field, value) => {
         const newEquipe = [...equipe];
         newEquipe[index][field] = value;
@@ -7151,14 +7205,14 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
         setLoadingHistory(true);
         const startOfDay = new Date(historyDate + 'T00:00:00-03:00').toISOString();
         const endOfDay = new Date(historyDate + 'T23:59:59-03:00').toISOString();
-        
+
         const { data, error } = await supabase
             .from('ceic_passagem_plantao')
             .select('*')
             .gte('created_at', startOfDay)
             .lte('created_at', endOfDay)
             .order('created_at', { ascending: false });
-            
+
         if (error) {
             console.error(error);
             showNotification?.('error', 'Erro ao buscar histórico.');
@@ -7189,7 +7243,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                     </h1>
                     <p className="text-gray-600 mt-2 font-medium">{reportDate}</p>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:gap-2 print:text-xs">
                     <div className="bg-gray-50 p-4 print:p-2 rounded-xl border border-gray-200">
                         <h3 className="font-bold text-gray-800 mb-2 border-b border-gray-200 pb-2 print:pb-1 print:mb-1">Equipe Assistencial</h3>
@@ -7250,7 +7304,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                     <h3 className="font-bold text-gray-800 mb-2 print:mb-1 print:text-sm">Observações</h3>
                     <p className="text-gray-700 whitespace-pre-wrap print:text-xs bg-gray-50 p-4 print:p-2 rounded-xl border border-gray-200">{reportObs || 'Nenhuma observação registrada.'}</p>
                 </div>
-                
+
                 <div className="mt-8 pt-8 border-t border-gray-200 flex justify-around text-center text-gray-500 text-sm">
                     <div>
                         <div className="w-48 border-b border-gray-400 mx-auto mb-2"></div>
@@ -7284,7 +7338,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                     </button>
                 </div>
             </div>
-            
+
             {/* Main Table for current state */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden print:hidden">
                 <div className="p-4 bg-gray-50 border-b border-gray-200">
@@ -7344,7 +7398,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Enfermeiro(a) Responsável</label>
                                 <input className="input" value={enfermeiroResp} onChange={e => setEnfermeiroResp(e.target.value)} placeholder="Nome completo" required />
                             </div>
-                            
+
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                                 <div className="flex justify-between items-center mb-4">
                                     <h4 className="font-semibold text-gray-700 text-sm uppercase tracking-wider">Equipe Operacional</h4>
@@ -7367,14 +7421,14 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
 
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                                 <h4 className="font-semibold text-gray-700 text-sm uppercase tracking-wider mb-2">Observações (Opcional)</h4>
-                                <textarea 
-                                    className="input w-full min-h-[100px] resize-y" 
-                                    value={observacoes} 
-                                    onChange={e => setObservacoes(e.target.value)} 
-                                    placeholder="Adicione notas, ocorrências ou pendências relevantes do plantão..." 
+                                <textarea
+                                    className="input w-full min-h-[100px] resize-y"
+                                    value={observacoes}
+                                    onChange={e => setObservacoes(e.target.value)}
+                                    placeholder="Adicione notas, ocorrências ou pendências relevantes do plantão..."
                                 />
                             </div>
-                            
+
                             <div className="bg-amber-50 p-4 rounded-xl border border-amber-200">
                                 <p className="text-sm text-amber-800 flex items-start gap-2">
                                     <AlertCircle size={18} className="shrink-0 mt-0.5 text-amber-600" />
@@ -7404,14 +7458,14 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                             </h3>
                             <button onClick={() => setIsHistoryModalOpen(false)} className="text-gray-400 hover:text-gray-600 p-2"><X size={20} /></button>
                         </div>
-                        
+
                         <div className="flex flex-col md:flex-row gap-6 flex-1 min-h-0">
                             <div className="w-full md:w-1/4 space-y-4 border-r border-gray-100 pr-0 md:pr-6 flex flex-col h-full shrink-0">
                                 <div className="shrink-0">
                                     <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2"><Calendar size={16} /> Selecionar Data</label>
                                     <input type="date" className="input cursor-pointer" value={historyDate} onChange={e => setHistoryDate(e.target.value)} />
                                 </div>
-                                
+
                                 <div className="space-y-2 flex-1 overflow-y-auto pr-2 pb-4">
                                     <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 mt-4 border-b border-gray-100 pb-2 shrink-0">Plantões do Dia</h4>
                                     {loadingHistory ? (
@@ -7419,13 +7473,13 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                                     ) : historyData.length === 0 ? (
                                         <div className="text-center py-6 bg-gray-50 rounded-xl border border-gray-100">
                                             <CalendarClock size={24} className="mx-auto text-gray-300 mb-2" />
-                                            <p className="text-sm text-gray-500">Nenhum registro<br/>encontrado nesta data.</p>
+                                            <p className="text-sm text-gray-500">Nenhum registro<br />encontrado nesta data.</p>
                                         </div>
                                     ) : (
                                         historyData.map(h => (
                                             <button key={h.id} onClick={() => setSelectedReport(h)} className={`w-full text-left p-4 rounded-xl border transition-all shrink-0 mb-2 ${selectedReport?.id === h.id ? 'bg-blue-50 border-blue-200 ring-1 ring-blue-500' : 'bg-white border-gray-200 hover:border-blue-300 hover:shadow-md'}`}>
                                                 <div className="flex justify-between items-start mb-2">
-                                                    <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-1 rounded-md">{new Date(h.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute:'2-digit' })}</span>
+                                                    <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-1 rounded-md">{new Date(h.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                                                     <span className="text-xs text-gray-400">Por: {h.created_by_login}</span>
                                                 </div>
                                                 <p className="text-sm font-semibold text-gray-800 line-clamp-1">{h.enfermeiro_resp}</p>
@@ -7435,7 +7489,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                                     )}
                                 </div>
                             </div>
-                            
+
                             <div className="w-full md:w-3/4 flex flex-col h-full min-h-0">
                                 {selectedReport ? (
                                     <div className="bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden shadow-inner flex flex-col h-full min-h-0">
@@ -7452,7 +7506,7 @@ const QuickInventoryView = ({ inventory, showNotification, userProfile }) => {
                                 ) : (
                                     <div className="h-full flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 rounded-2xl p-12 bg-gray-50/50">
                                         <FileText size={48} className="mb-4 text-gray-300" />
-                                        <p className="text-center font-medium">Selecione um relatório na lista<br/>para visualizar os detalhes</p>
+                                        <p className="text-center font-medium">Selecione um relatório na lista<br />para visualizar os detalhes</p>
                                     </div>
                                 )}
                             </div>
@@ -7514,7 +7568,7 @@ function App() {
         'Sistema e Suporte': false,
         'Outros': false
     });
-    
+
     const toggleSidebarGroup = (groupName) => {
         setExpandedSidebarGroups(prev => ({
             ...prev,
@@ -7626,7 +7680,7 @@ function App() {
                     accessories: ["Circuito", "Circuito BPAP", "Circuito CPAP", "Máscara Orofacial (sem válvula exalatória)", "Máscara Orofacial (com válvula exalatória)", "Máscara Performax (sem válvula exalatória - azul)", "Máscara Performax (com válvula exalatória - branca/laranja)", "Máscara Nasal"]
                 },
                 "VENTILADOR PULMONAR INVASIVO": {
-                    accessories: ["Aeroneb", "Circuito para umidificação passiva", "Circuito de umidificação ativa", "Outros"]
+                    accessories: ["Aeroneb", "Circuito para umidificação passiva", "Circuito de umidificação ativa", "Espaçador retrátil (aeropuff)", "Outros"]
                 },
                 "Backup - Ventilador Mecânico Invasivo": {
                     accessories: []
@@ -7744,7 +7798,7 @@ function App() {
                 } else if (payload.eventType === 'UPDATE') {
                     const nextItem = mapPedido(payload.new);
                     setRequests(prev => prev.map(item => item.id === payload.new.id ? nextItem : item));
-                    
+
                     const oldReq = requestsRef.current.find(req => req.id === payload.new.id);
                     if (oldReq) {
                         if (nextItem.notificationTime && oldReq.notificationTime !== nextItem.notificationTime) {
@@ -7897,17 +7951,17 @@ function App() {
                 kind: requestData.kind || 'rotina',
                 equipment_type: requestData.equipmentType || requestData.equipment_type || normalizedEquipmentType,
                 catalogo_id: requestData?.catalogo_id || null,
-                
+
                 // O SETOR DEVE INCLUIR O CÓDIGO DO LOGIN (Ex: 04CC - ENF. RETAG...)
-                sector: requestData.sector 
+                sector: requestData.sector
                     ? (unidades?.find(u => u.login === requestData.sector) ? `${requestData.sector} - ${unidades.find(u => u.login === requestData.sector).nome}` : requestData.sector)
                     : ((userProfile?.login && userProfile?.name ? `${userProfile.login} - ${userProfile.name}` : userProfile?.name) || userProfile?.sector || 'Não Informado'),
-                
+
                 // AQUI PEGAMOS EXATAMENTE O QUE FOI DIGITADO NO FORMULÁRIO (Sem usar userProfile)
                 requester_name: requestData.requesterName || requestData.solicitante || requestData.collaboratorName || requestData.nomeSolicitante || 'Não Informado',
                 requester_badge: requestData.requesterBadge || requestData.matricula || requestData.badge || requestData.collaboratorBadge || 'Não Informado',
                 extension: requestData.extension || requestData.ramal || '-',
-                
+
                 accessories: requestData.accessories || null,
                 patient_name: requestData.patientName || requestData.nomePaciente || null,
                 patient_mv: requestData.patientMV || requestData.patientMv || requestData.mv || null,
@@ -7955,7 +8009,7 @@ function App() {
     const handleDirectDelivery = async (deliveryData) => {
         try {
             const { tag, destinationSector, patientMV, patientBed, patientName } = deliveryData;
-            
+
             const equipment = inventory.find(e => normUpper(e.tag) === normUpper(tag));
             if (!equipment) {
                 showNotification('error', `Equipamento com TAG ${tag} não encontrado no inventário.`);
@@ -7967,7 +8021,7 @@ function App() {
             }
 
             const now = new Date().toISOString();
-            
+
             const dbPayload = {
                 status: 'in_transfer',
                 kind: 'equipment_request',
@@ -7995,9 +8049,9 @@ function App() {
             };
             const { error: invError } = await supabase.from('equipamentos').update(invPayload).eq('id', equipment.id);
             if (invError) throw invError;
-            
+
             await registrarLogMovimentacao(equipment.tag, equipment.type, 'Entrega Direta (CEIC)', destinationSector, userProfile?.name || 'Gestão', userProfile?.login || '0000');
-            
+
             setRequests(prev => [...prev, newReq]);
             const updatedEquip = { ...equipment, ...invPayload };
             setInventory(prev => prev.map(e => e.id === equipment.id ? updatedEquip : e));
@@ -8058,7 +8112,7 @@ function App() {
             expectedTypes = ['ALTO FLUXO', 'UMIDIFICADOR'];
         } else if (normEqType === 'VENTILADOR PULMONAR INVASIVO' || normEqType.includes('BACKUP - VENTILADOR MEC')) {
             expectedTypes = ['VENTILADOR PULMONAR INVASIVO'];
-            
+
             // Verifica se o modelo requer cassete usando a tag do ventilador (primeiro item em tagsArray)
             let needsCassete = false;
             const ventTag = tagsArray[0];
@@ -8299,7 +8353,7 @@ function App() {
                         console.error('Erro ao reverter status do equipamento:', eqError);
                     } else {
                         // Atualiza estado local
-                        setInventory(prev => prev.map(eq => 
+                        setInventory(prev => prev.map(eq =>
                             tagsToRevert.includes(normUpper(eq.tag)) ? { ...eq, status: 'allocated' } : eq
                         ));
                     }
@@ -8345,7 +8399,7 @@ function App() {
     const handleNotifyRequester = async (requestId, message, type) => {
         try {
             const notificationTime = new Date().toISOString();
-            
+
             // Prepara as atualizações básicas da notificação
             const updates = {
                 notification_message: message,
@@ -8477,18 +8531,18 @@ function App() {
 
             // Finaliza qualquer pedido pendente aberto para essa TAG (Prevalência da CEIC no Check-in)
             // Se o setor esqueceu de dar o aceite e a CEIC recolheu e bipou, o sistema força a baixa de tudo que ficou "zumbi"
-            const activeRequests = requests.filter(r => 
-                ['pickup_requested', 'in_transfer', 'approved', 'delivered', 'waitlisted'].includes(r.status) && 
+            const activeRequests = requests.filter(r =>
+                ['pickup_requested', 'in_transfer', 'approved', 'delivered', 'waitlisted'].includes(r.status) &&
                 splitTagList(r.equipmentTag).includes(normUpper(item.tag))
             );
-            
+
             if (activeRequests.length > 0) {
                 const requestIds = activeRequests.map(r => r.id);
                 await supabase
                     .from('pedidos')
                     .update({ status: 'completed', fulfilled_at: new Date().toISOString() })
                     .in('id', requestIds);
-                
+
                 setRequests(prev => prev.map(r => requestIds.includes(r.id) ? { ...r, status: 'completed' } : r));
             }
 
@@ -8567,7 +8621,7 @@ function App() {
                         badge: dataArgs.badge,
                         maintenance_notes: dataArgs.notes
                     }]);
-                
+
                 if (logError) console.error("Erro ao salvar histórico (mas equipamento foi liberado):", logError);
             } catch (logErr) {
                 console.error("Falha silenciosa ao salvar histórico:", logErr);
@@ -8576,7 +8630,7 @@ function App() {
             // Sucesso
             showNotification('success', 'Retorno registrado e equipamento liberado!');
             setInventory(prev => prev.map(it => it.id === itemId ? { ...it, status: 'available', location: 'CEIC' } : it));
-            
+
         } catch (error) {
             console.error("Erro crítico na operação de retorno:", error);
             showNotification('error', `Falha ao processar: ${error.message}`);
@@ -8723,15 +8777,15 @@ function App() {
                 kind: 'recolhimento',
                 equipment_tag: item.tag,
                 equipment_type: item.type,
-                
+
                 // 1. INVERSÃO DE PRIORIDADE: O local atual do equipamento manda!
                 sector: item.location || userProfile?.sector || 'CEIC',
-                
+
                 // 2. O QUE FOI DIGITADO NO MODAL MANDA MAIS QUE O LOGIN
                 requester_name: collaboratorName || userProfile?.name || 'Não Informado',
                 requester_badge: collaboratorBadge || userProfile?.login || '',
                 extension: userProfile?.senha || '',
-                
+
                 accessories: null,
                 patient_name: item.patientName || item.patient_name || null,
                 patient_mv: item.patient_mv || null,
@@ -8824,7 +8878,7 @@ function App() {
                     reqUpdate.patient_name = transferPatientName;
                 }
                 reqUpdate.fulfilled_at = new Date().toISOString();
-                
+
                 await supabase
                     .from('pedidos')
                     .update(reqUpdate)
@@ -9134,7 +9188,7 @@ function App() {
                         if (req.status === 'approved') statusText = "Aprovado (Em Curso)";
                         if (req.status === 'waitlisted') statusText = "Fila de Espera";
                         if (req.status === 'completed') statusText = "Finalizado";
-                        
+
                         try {
                             new Notification(`CEIC: Status Atualizado`, {
                                 body: `O pedido de ${req.equipmentType} mudou para: ${statusText}`,
@@ -9216,10 +9270,10 @@ function App() {
                     <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100 w-auto'}`}>
                         {/* LOGO NO CABEÇALHO DO SISTEMA */}
                         <div className="flex flex-col items-start justify-center">
-                            <img 
-                                src={logoCeic} 
-                                alt="Logo CEIC" 
-                                className="h-16 w-auto object-contain" 
+                            <img
+                                src={logoCeic}
+                                alt="Logo CEIC"
+                                className="h-16 w-auto object-contain"
                             />
                         </div>
                         <p
@@ -9237,7 +9291,7 @@ function App() {
                             </div>
                         )}
                     </div>
-                    
+
                     <button className="hidden md:flex absolute -right-4 top-6 bg-white border border-gray-200 shadow-sm p-1.5 rounded-full text-gray-500 hover:text-blue-600 transition-colors z-50"
                         onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         title={isSidebarCollapsed ? "Expandir menu" : "Recolher menu"}>
@@ -9280,16 +9334,16 @@ function App() {
                         return groupsToRender.map((groupName, index) => {
                             const isExpanded = expandedSidebarGroups[groupName] === true; // Default to collapsed
                             const GroupIcon = groupIcons[groupName] || List;
-                            
+
                             return (
                                 <div key={groupName} className={`flex flex-col space-y-1 ${index > 0 && isSidebarCollapsed ? 'pt-4 border-t border-gray-100' : ''}`}>
-                                    <button 
+                                    <button
                                         onClick={() => toggleSidebarGroup(groupName)}
                                         title={isSidebarCollapsed ? groupName : undefined}
                                         className={`flex items-center transition-colors focus:outline-none w-full
-                                                    ${isSidebarCollapsed 
-                                                        ? 'justify-center p-3 rounded-xl hover:bg-gray-100' 
-                                                        : 'px-3 py-1.5 justify-between text-[11px] font-bold text-gray-400 uppercase tracking-widest hover:text-gray-600'}`}
+                                                    ${isSidebarCollapsed
+                                                ? 'justify-center p-3 rounded-xl hover:bg-gray-100'
+                                                : 'px-3 py-1.5 justify-between text-[11px] font-bold text-gray-400 uppercase tracking-widest hover:text-gray-600'}`}
                                     >
                                         {isSidebarCollapsed ? (
                                             <GroupIcon size={24} className={isExpanded ? 'text-blue-600' : 'text-gray-400'} />
@@ -9428,7 +9482,7 @@ const AdminPlantonistasAuthView = ({ showNotification }) => {
     const [search, setSearch] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    
+
     // Form state
     const [newMatricula, setNewMatricula] = useState('');
     const [newEmail, setNewEmail] = useState('');
@@ -9440,7 +9494,7 @@ const AdminPlantonistasAuthView = ({ showNotification }) => {
             .from('ceic_plantonistas_autorizados')
             .select('*')
             .order('created_at', { ascending: false });
-        
+
         if (data) setAuths(data);
         if (error) console.error("Erro ao carregar autorizações", error);
         setIsLoading(false);
@@ -9484,12 +9538,12 @@ const AdminPlantonistasAuthView = ({ showNotification }) => {
 
     const handleRemoveAuth = async (id) => {
         if (!window.confirm("Remover esta autorização? O plantonista não poderá mais iniciar plantões.")) return;
-        
+
         const { error } = await supabase
             .from('ceic_plantonistas_autorizados')
             .delete()
             .eq('id', id);
-            
+
         if (error) {
             showNotification('error', 'Erro ao remover autorização.');
         } else {
@@ -9498,7 +9552,7 @@ const AdminPlantonistasAuthView = ({ showNotification }) => {
         }
     };
 
-    const filtered = auths.filter(a => 
+    const filtered = auths.filter(a =>
         (a.nome?.toLowerCase() || '').includes(search.toLowerCase()) ||
         (a.matricula?.toLowerCase() || '').includes(search.toLowerCase()) ||
         (a.email?.toLowerCase() || '').includes(search.toLowerCase())
@@ -9598,13 +9652,13 @@ const AdminConfigUtiView = ({ showNotification }) => {
 
                 const { data: eqData } = await supabase.from('equipamentos').select('location');
                 const { data: reqData } = await supabase.from('pedidos').select('sector');
-                
+
                 const set = new Set(LOCATIONS.map(l => String(l).trim().toUpperCase()));
                 if (eqData) eqData.forEach(d => { if (d.location) set.add(d.location.trim().toUpperCase()); });
                 if (reqData) reqData.forEach(d => { if (d.sector) set.add(d.sector.trim().toUpperCase()); });
-                
+
                 const allSectors = Array.from(set).sort();
-                
+
                 const initialConfigs = allSectors.map(sectorName => {
                     const existing = (configData || []).find(c => c.setor === sectorName);
                     return {
@@ -9614,7 +9668,7 @@ const AdminConfigUtiView = ({ showNotification }) => {
                         id: existing ? existing.id : null
                     };
                 });
-                
+
                 initialConfigs.sort((a, b) => (b.is_uti ? 1 : 0) - (a.is_uti ? 1 : 0));
                 setConfigs(initialConfigs);
             } catch (error) {
@@ -9631,7 +9685,7 @@ const AdminConfigUtiView = ({ showNotification }) => {
         setIsSaving(true);
         try {
             const utis = configs.filter(c => c.is_uti);
-            
+
             const { error: delError } = await supabase.from('config_uti_leitos').delete().neq('id', '00000000-0000-0000-0000-000000000000');
             if (delError) throw delError;
 
@@ -9668,7 +9722,7 @@ const AdminConfigUtiView = ({ showNotification }) => {
                     {isSaving ? 'Salvando...' : <><CheckCircle size={18} className="mr-2" /> Salvar Configurações</>}
                 </button>
             </div>
-            
+
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="p-4 border-b border-gray-100 bg-gray-50">
                     <p className="text-sm text-gray-600">
@@ -9688,20 +9742,20 @@ const AdminConfigUtiView = ({ showNotification }) => {
                             {configs.map((c, idx) => (
                                 <tr key={c.setor} className={`hover:bg-gray-50 transition-colors ${c.is_uti ? 'bg-blue-50/30' : ''}`}>
                                     <td className="p-4 text-center">
-                                        <input 
-                                            type="checkbox" 
-                                            className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500" 
+                                        <input
+                                            type="checkbox"
+                                            className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
                                             checked={c.is_uti}
                                             onChange={(e) => updateConfig(idx, 'is_uti', e.target.checked)}
                                         />
                                     </td>
                                     <td className="p-4 font-medium text-gray-800">{c.setor}</td>
                                     <td className="p-4 text-center">
-                                        <input 
-                                            type="number" 
+                                        <input
+                                            type="number"
                                             min="0"
                                             disabled={!c.is_uti}
-                                            className="input w-24 text-center" 
+                                            className="input w-24 text-center"
                                             value={c.quantidade_leitos}
                                             onChange={(e) => updateConfig(idx, 'quantidade_leitos', e.target.value)}
                                         />
@@ -9720,7 +9774,7 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
     const [utis, setUtis] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isContingencyModalOpen, setIsContingencyModalOpen] = useState(false);
-    
+
     const [enfermeiroPlantao, setEnfermeiroPlantao] = useState(userProfile?.name || '');
     const [comunicadoA, setComunicadoA] = useState('');
     const [situacaoRegularizada, setSituacaoRegularizada] = useState(false);
@@ -9734,13 +9788,13 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
                 const { data, error } = await supabase.from('config_uti_leitos').select('*');
                 if (error) throw error;
                 setUtis(data || []);
-                
+
                 const { data: logData } = await supabase
                     .from('log_plano_contingencia')
                     .select('*')
                     .order('created_at', { ascending: false })
                     .limit(1);
-                
+
                 if (logData && logData.length > 0) {
                     setLastContingency(logData[0]);
                 }
@@ -9755,20 +9809,20 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
     }, []);
 
     const isVentilador = (type) => normUpper(type || '').includes('VENTILADOR PULMONAR INVASIVO');
-    
+
     const somaLeitos = utis.reduce((acc, u) => acc + (u.quantidade_leitos || 0), 0);
     const minimoExigido = Math.floor(somaLeitos / 2) + Math.floor(somaLeitos / 5);
 
     const ventInventory = (inventory || []).filter(i => isVentilador(i.type));
-    
-    const countUsoNormal = (setorStr) => ventInventory.filter(i => 
-        normUpper(i.location) === normUpper(setorStr) && 
+
+    const countUsoNormal = (setorStr) => ventInventory.filter(i =>
+        normUpper(i.location) === normUpper(setorStr) &&
         ['in_use', 'allocated', 'pickup_requested'].includes(i.status) &&
         i.patient_mv !== '99999999'
     ).length;
 
-    const countBackupUti = (setorStr) => ventInventory.filter(i => 
-        normUpper(i.location) === normUpper(setorStr) && 
+    const countBackupUti = (setorStr) => ventInventory.filter(i =>
+        normUpper(i.location) === normUpper(setorStr) &&
         ['in_use', 'allocated', 'pickup_requested'].includes(i.status) &&
         i.patient_mv === '99999999'
     ).length;
@@ -9778,7 +9832,7 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
     const totalDisponivelCeic = ventInventory.filter(i => i.status === 'available').length;
 
     const totalReserva = totalDisponivelCeic + totalBackupUti;
-    
+
     let statusColor = 'green';
     let statusText = 'Em Conformidade';
     let requiresContingency = false;
@@ -9807,7 +9861,7 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
             };
             const { data, error } = await supabase.from('log_plano_contingencia').insert([payload]).select();
             if (error) throw error;
-            
+
             showNotification('success', 'Plano de contingência registrado com sucesso.');
             setIsContingencyModalOpen(false);
             if (data && data.length > 0) setLastContingency(data[0]);
@@ -9852,9 +9906,9 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
                     <span className="text-4xl font-bold text-gray-800">{totalBackupUti}</span>
                 </div>
                 <div className={`p-6 rounded-xl shadow-sm border flex flex-col items-center justify-center text-center
-                    ${statusColor === 'green' ? 'bg-green-50 border-green-200 text-green-800' : 
-                      statusColor === 'yellow' ? 'bg-yellow-50 border-yellow-200 text-yellow-800' : 
-                      'bg-red-50 border-red-200 text-red-800'}`}>
+                    ${statusColor === 'green' ? 'bg-green-50 border-green-200 text-green-800' :
+                        statusColor === 'yellow' ? 'bg-yellow-50 border-yellow-200 text-yellow-800' :
+                            'bg-red-50 border-red-200 text-red-800'}`}>
                     <span className="text-sm font-semibold opacity-80 mb-1">Total Disponível (CEIC)</span>
                     <span className="text-4xl font-bold">{totalDisponivelCeic}</span>
                     <span className="text-xs mt-2 font-medium">{statusText}</span>
@@ -9920,40 +9974,40 @@ const ReservaMonitorView = ({ inventory, showNotification, userProfile }) => {
                             <form onSubmit={handleSubmitContingency} className="space-y-5 bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                                 <div>
                                     <label className="label">Enfermeiro de Plantão na CEIC</label>
-                                    <input 
-                                        type="text" 
-                                        className="input" 
-                                        value={enfermeiroPlantao} 
-                                        onChange={e => setEnfermeiroPlantao(e.target.value)} 
+                                    <input
+                                        type="text"
+                                        className="input"
+                                        value={enfermeiroPlantao}
+                                        onChange={e => setEnfermeiroPlantao(e.target.value)}
                                         placeholder="Nome completo"
-                                        required 
+                                        required
                                     />
                                 </div>
                                 <div>
                                     <label className="label">A quem foi comunicado sobre o plano de contingência?</label>
-                                    <input 
-                                        type="text" 
-                                        className="input" 
-                                        value={comunicadoA} 
-                                        onChange={e => setComunicadoA(e.target.value)} 
+                                    <input
+                                        type="text"
+                                        className="input"
+                                        value={comunicadoA}
+                                        onChange={e => setComunicadoA(e.target.value)}
                                         placeholder="Nome e cargo (ex: Maria Silva - Coordenadora do CC)"
-                                        required 
+                                        required
                                     />
                                 </div>
-                                
+
                                 <div className="pt-4 border-t border-gray-100">
                                     <label className="label text-base font-bold text-gray-800 mb-3 block">A situação foi regularizada após a busca ativa?</label>
                                     <div className="flex gap-4">
-                                        <button 
-                                            type="button" 
+                                        <button
+                                            type="button"
                                             onClick={() => setSituacaoRegularizada(true)}
                                             className={`flex-1 py-3 px-4 rounded-xl font-bold flex justify-center items-center transition-colors border-2
                                                 ${situacaoRegularizada ? 'bg-green-100 border-green-500 text-green-700' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}
                                         >
                                             <CheckCircle size={20} className="mr-2" /> Sim, Regularizada
                                         </button>
-                                        <button 
-                                            type="button" 
+                                        <button
+                                            type="button"
                                             onClick={() => setSituacaoRegularizada(false)}
                                             className={`flex-1 py-3 px-4 rounded-xl font-bold flex justify-center items-center transition-colors border-2
                                                 ${!situacaoRegularizada ? 'bg-red-100 border-red-500 text-red-700' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}
