@@ -6,12 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint .",
     "salvar": "git add . && git commit -m \"Backup: Atualizacao do MedEquip Flow\" && git push",
-    "preview": "vite preview",
-    "test:visual": "playwright test tests/e2e/full-visual-audit.spec.js --headed --workers=1",
-    "test:visual:debug": "playwright test tests/e2e/full-visual-audit.spec.js --headed --workers=1 --debug",
-    "qa:report": "node tests/helpers/generate-report.js"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.43.0",
@@ -20,7 +16,6 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.43.0",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.38",

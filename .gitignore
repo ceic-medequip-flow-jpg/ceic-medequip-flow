@@ -6,11 +6,17 @@ dist-ssr
 .env.*
 !.env.example
 
-# Playwright
+# Playwright & QA
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+qa-reports/
+
+# Backups & Temp
+*.backup*
+vite.config.js.timestamp-*
+CSV/
 
 # IDEs
 .vscode/*

@@ -4,7 +4,7 @@
 
 @layer components {
   .btn-primary {
-    @apply w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 transition-colors shadow-sm;
+    @apply w-full bg-blue-600 text-white font-bold px-6 h-[44px] rounded-xl hover:bg-blue-700 active:scale-95 disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center transition-all shadow-sm;
   }
 
   .btn-secondary {
@@ -16,17 +16,91 @@
   }
 
   .input {
-    @apply w-full bg-white border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-600 focus:bg-white focus:shadow-lg transition-all outline-none relative;
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid #d1d5db;
+    padding: 0.75rem;
+    outline: none;
+    transition: all 0.15s;
+    background-color: #ffffff;
+    opacity: 1;
+    position: relative;
   }
 
   .input:focus,
-  .input:focus-within {
-    z-index: 50;
+  .input:focus-within,
+  input.input:focus,
+  select.input:focus,
+  textarea.input:focus,
+  .search-dropdown-open,
+  .search-dropdown-open > .input {
     background-color: #ffffff !important;
     opacity: 1 !important;
+    position: relative;
+    z-index: 9999 !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25), 0 10px 25px -5px rgba(0, 0, 0, 0.15) !important;
   }
 
   .label {
-    @apply block text-sm font-bold text-gray-700 mb-1.5;
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.25rem;
+  }
+}
+
+div:has(> .search-dropdown-open),
+div:has(> div > .search-dropdown-open),
+div:has(> div > div > .search-dropdown-open),
+[data-testid="pending-request-card"]:has(.search-dropdown-open),
+[data-testid="pending-request-card"]:focus-within,
+[data-testid="request-equipment-type"]:has(.search-dropdown-open),
+[data-testid="request-equipment-item"]:has(.search-dropdown-open),
+[data-testid="equipment-tag-input"]:has(.search-dropdown-open) {
+  position: relative;
+  z-index: 9990 !important;
+}
+
+.overflow-hidden:has(.search-dropdown-open),
+.overflow-hidden:has(.input:focus) {
+  overflow: visible !important;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.2s ease-out;
+  padding: 1rem;
+}
+
+@media print {
+  .modal-overlay {
+    display: none !important;
   }
 }
