@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, AlertTriangle, Activity, Settings, User, SprayCan, ClipboardList, PlusCircle, List, MapPin, Send, BarChart3, Database, LineChart, Truck, CalendarClock, HelpCircle, LifeBuoy, UserPlus, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, Package, AlertTriangle, Activity, Settings, User, SprayCan, ClipboardList, PlusCircle, List, MapPin, Send, BarChart3, Database, LineChart, Truck, Wrench, HelpCircle, LifeBuoy, UserPlus, ClipboardCheck } from 'lucide-react';
 
 export const LOCATIONS = ['03DN', '03DS', '04GN', '04GS', '04CC', '04DN', '04DS', 'Centro Cirúrgico'];
 
@@ -7,9 +7,9 @@ export const SIDEBAR_ITEMS = [
     { id: 'admin_indicadores', label: 'Indicadores', icon: LineChart, roles: ['GESTAO', 'ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial', testId: 'nav-relatorios' },
     { id: 'admin_frota', label: 'Gestão da Frota', icon: Database, roles: ['ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial', testId: 'nav-equipamentos' },
     { id: 'admin_ocorrencias', label: 'Gestão de Ocorrências', icon: AlertTriangle, roles: ['ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial' },
-    { id: 'admin_preventiva', label: 'Plano de Preventivas', icon: CalendarClock, roles: ['ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial' },
     { id: 'admin_remanejamento', label: 'Remanejamento', icon: Send, roles: ['ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial' },
     { id: 'admin_config_uti', label: 'Config. Leitos UTI', icon: Settings, roles: ['ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gerencial' },
+    { id: 'admin_preventiva', label: 'Engenharia Clínica', icon: Wrench, roles: ['OPERACIONAL', 'GESTAO', 'ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gestão' },
     { id: 'admin_entrega_ativa', label: 'Entrega Ativa', icon: Truck, roles: ['OPERACIONAL', 'ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Gestão' },
     { id: 'gestao_plantao', label: 'Gestão do Plantão', icon: ClipboardCheck, roles: ['OPERACIONAL', 'ADMIN', 'GERENCIAL'], group: 'Gestão', testId: 'nav-gestao-plantao' },
     { id: 'dashboard', label: 'Dashboard Geral', icon: LayoutDashboard, roles: ['OPERACIONAL', 'ADMIN', 'TESTE', 'ADMIN_TESTE', 'GERENCIAL'], group: 'Operacional', testId: 'nav-dashboard-operacional' },

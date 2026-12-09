@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { Activity, Settings, LogOut, CheckCircle, AlertCircle, List, X, ChevronDown, Menu, ChevronLeft, ChevronRight, Briefcase, PackageOpen } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import logoCeic from './assets/logo-ceic.png';
-import { mapEquip, mapPedido, normUpper, DEBUG_LOGS, normalizeEquipmentTypeForDb, isTevCompressorType, sameText, splitTagList } from './utils/helpers';
+import { mapEquip, mapPedido, normUpper, DEBUG_LOGS, normalizeEquipmentTypeForDb, isTevCompressorType, sameText, splitTagList, buildMaintenanceNotes } from './utils/helpers';
 import { LoginScreen } from './views/auth/LoginScreen';
 import { SIDEBAR_ITEMS } from './constants/catalog';
 
@@ -14,7 +14,6 @@ const AdminEntregaWrapper = lazy(() => import('./views/admin/AdminEntregaWrapper
 const NewRequestForm = lazy(() => import('./views/assistencial/NewRequestForm'));
 const ReturnView = lazy(() => import('./views/operational/ReturnView'));
 const CleaningView = lazy(() => import('./views/operational/CleaningView'));
-const MaintenanceView = lazy(() => import('./views/operational/MaintenanceView'));
 const MyAreaEquipmentView = lazy(() => import('./views/assistencial/MyAreaEquipmentView'));
 const AdminOcorrencias = lazy(() => import('./views/admin/AdminOcorrencias'));
 const AdminRemanejamento = lazy(() => import('./views/admin/AdminRemanejamento'));
@@ -22,7 +21,7 @@ const ShiftHandoverView = lazy(() => import('./views/admin/ShiftHandoverView'));
 const AdminDashboard = lazy(() => import('./views/admin/AdminDashboard'));
 const AdminFleetCRUD = lazy(() => import('./views/admin/AdminFleetCRUD'));
 const AdminIndicators = lazy(() => import('./views/admin/AdminIndicators'));
-const AdminPreventivaView = lazy(() => import('./views/admin/AdminPreventivaView'));
+const EngenhariaClinicaView = lazy(() => import('./views/admin/EngenhariaClinicaView'));
 const SupportView = lazy(() => import('./views/assistencial/SupportView'));
 const AdminSupportView = lazy(() => import('./views/admin/AdminSupportView'));
 const AdminUsersView = lazy(() => import('./views/admin/AdminUsersView'));
@@ -598,6 +597,8 @@ function App() {
             expectedTypes = ['MODULO DE CAPNOGRAFIA', 'CABO DE CAPNOGRAFIA', 'CELULA DE CAPNOGRAFIA'];
         } else if (normEqType === 'ALTO FLUXO') {
             expectedTypes = ['ALTO FLUXO', 'UMIDIFICADOR'];
+        } else if (normEqType === 'MONITOR DE TRANSPORTE') {
+            expectedTypes = ['MONITOR DE TRANSPORTE', 'MODULO MULTIPARAMETRICO'];
         } else if (normEqType === 'VENTILADOR PULMONAR INVASIVO' || normEqType.includes('BACKUP - VENTILADOR MEC')) {
             expectedTypes = ['VENTILADOR PULMONAR INVASIVO'];
 
@@ -972,18 +973,19 @@ function App() {
         };
 
         if (hasDefect) {
-            const notes = [];
-            if (defectDescription) notes.push(`Defeito: ${defectDescription}`);
-            if (patientDamage) notes.push('Danos ao paciente');
-            if (unitNotified) notes.push(`Notificado (Nº: ${notificationNumber || 'N/A'})`);
-            const combinedNotes = notes.join(' | ');
+            const combinedNotes = buildMaintenanceNotes({
+                defectDescription: defectDescription ?? '',
+                notificationNumber: unitNotified ? (notificationNumber || 'Registrada') : '',
+                serviceRequestNumber: '',
+                patientDamage: !!patientDamage
+            });
 
             supabaseUpdates.maintenance_notes = combinedNotes;
 
             const defectData = {
                 defectdescription: defectDescription ?? '',
                 unitnotified: !!unitNotified,
-                notificationnumber: notificationNumber ?? '',
+                notificationnumber: unitNotified ? (notificationNumber || 'Registrada') : '',
                 patientdamage: !!patientDamage,
                 servicerequestnumber: null,
                 maintenance_notes: combinedNotes
@@ -1016,6 +1018,31 @@ function App() {
                 collaboratorName,
                 hasDefect ? defectDescription : null
             );
+
+            // OCORRÊNCIA DEDICADA: Se retornou com defeito, cria um registro independente em ceic_ocorrencias
+            if (hasDefect) {
+                try {
+                    const nowOccIso = new Date().toISOString();
+                    await supabase.from('ceic_ocorrencias').insert([{
+                        equipamento_id: String(item.id),
+                        tag: normUpper(item.tag),
+                        equipment_type: item.type || null,
+                        equipment_model: item.model || null,
+                        setor_origem: item.location || 'Não informada',
+                        defeito_relatado: defectDescription || null,
+                        unidade_notificada: Boolean(unitNotified || (notificationNumber && notificationNumber.trim())),
+                        numero_notificacao: notificationNumber ? notificationNumber.trim() : null,
+                        os_numero: null,
+                        dano_paciente: Boolean(patientDamage),
+                        status: 'ativa',
+                        relatado_em: nowOccIso,
+                        relatado_por: collaboratorName || userProfile?.name || userProfile?.login || 'Triagem CEIC',
+                        updated_at: nowOccIso
+                    }]);
+                } catch (occErr) {
+                    console.error("Aviso ao gravar ocorrência em ceic_ocorrencias:", occErr);
+                }
+            }
 
             // Finaliza qualquer pedido pendente aberto para essa TAG (Prevalência da CEIC no Check-in)
             // Se o setor esqueceu de dar o aceite e a CEIC recolheu e bipou, o sistema força a baixa de tudo que ficou "zumbi"
@@ -1078,8 +1105,25 @@ function App() {
                 throw new Error('Equipamento não encontrado ou não atualizado.');
             }
 
+            if (item.preventiveScheduled) {
+                try {
+                    await supabase
+                        .from('ceic_preventivas')
+                        .update({
+                            status: 'segregada',
+                            segregado_em: new Date().toISOString(),
+                            segregado_por: userProfile?.name || userProfile?.login || 'Higienização CEIC',
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('equipamento_id', String(itemId))
+                        .eq('status', 'agendada');
+                } catch (prevErr) {
+                    console.error('Aviso ao sincronizar segregação em ceic_preventivas:', prevErr);
+                }
+            }
+
             setInventory(prev => (prev || []).map(it => it.id === itemId ? mapEquip(data[0]) : it));
-            showNotification('success', item.preventiveScheduled ? `Item ${item.tag} segregado para preventiva.` : `Equipamento ${item.tag} liberado com sucesso!`);
+            showNotification('success', item.preventiveScheduled ? `Item ${item.tag} segregado automaticamente para preventiva.` : `Equipamento ${item.tag} liberado com sucesso!`);
         } catch (error) {
             showNotification('error', `Falha ao liberar equipamento: ${error.message}`);
             console.error('Release failed:', error);
@@ -1087,18 +1131,33 @@ function App() {
     };
     const handleReturnFromMaintenance = async (itemId, dataArgs) => {
         try {
-            // 1. Atualiza equipamento (o que já estava funcionando)
-            const { error: updateError } = await supabase
-                .from('equipamentos')
-                .update({
+            const currentEq = inventory.find(it => String(it.id) === String(itemId));
+            const shouldSegregateForPreventive = Boolean(currentEq?.preventiveScheduled);
+            const nowIso = new Date().toISOString();
+
+            // 1. Atualiza equipamento (se tiver preventiva agendada, retém automaticamente em Ag. Preventiva)
+            const updatePayload = shouldSegregateForPreventive
+                ? {
+                    status: 'preventive',
+                    location: 'Ag. Preventiva',
+                    specific_location: null,
+                    preventive_segregated_at: nowIso
+                }
+                : {
                     status: 'available',
-                    location: 'CEIC'
-                })
-                .eq('id', itemId);
+                    location: 'CEIC',
+                    specific_location: null
+                };
+
+            const { data: updatedEqRows, error: updateError } = await supabase
+                .from('equipamentos')
+                .update(updatePayload)
+                .eq('id', itemId)
+                .select();
 
             if (updateError) throw new Error("Erro ao liberar equipamento: " + updateError.message);
 
-            // 2. Tenta salvar o histórico, mas não trava o sistema se falhar
+            // 2. Tenta salvar o histórico de corretiva, mas não trava o sistema se falhar
             try {
                 const { error: logError } = await supabase
                     .from('historico_manutencao')
@@ -1115,9 +1174,54 @@ function App() {
                 console.error("Falha silenciosa ao salvar histórico:", logErr);
             }
 
+            // 2b. Encerra automaticamente a ocorrência ativa em ceic_ocorrencias (preservando todo o histórico individual)
+            try {
+                await supabase
+                    .from('ceic_ocorrencias')
+                    .update({
+                        status: 'concluida',
+                        concluido_em: nowIso,
+                        devolvido_por: dataArgs.returner || null,
+                        recebido_por: dataArgs.receiver ? `${dataArgs.receiver}${dataArgs.badge ? ` (${dataArgs.badge})` : ''}` : null,
+                        observacoes_retorno: dataArgs.notes || null,
+                        updated_at: nowIso
+                    })
+                    .eq('equipamento_id', String(itemId))
+                    .eq('status', 'ativa');
+            } catch (occCloseErr) {
+                console.error("Aviso ao encerrar ocorrência em ceic_ocorrencias:", occCloseErr);
+            }
+
+            // 3. Se havia preventiva agendada, sincroniza status em ceic_preventivas para 'segregada'
+            if (shouldSegregateForPreventive) {
+                try {
+                    await supabase
+                        .from('ceic_preventivas')
+                        .update({
+                            status: 'segregada',
+                            segregado_em: nowIso,
+                            segregado_por: dataArgs.receiver || userProfile?.name || userProfile?.login || 'Retorno Corretiva',
+                            updated_at: nowIso
+                        })
+                        .eq('equipamento_id', String(itemId))
+                        .eq('status', 'agendada');
+                } catch (prevErr) {
+                    console.error("Aviso ao sincronizar preventiva pós-corretiva:", prevErr);
+                }
+            }
+
             // Sucesso
-            showNotification('success', 'Retorno registrado e equipamento liberado!');
-            setInventory(prev => prev.map(it => it.id === itemId ? { ...it, status: 'available', location: 'CEIC' } : it));
+            showNotification(
+                'success',
+                shouldSegregateForPreventive
+                    ? 'Retorno registrado! Equipamento retido automaticamente em Ag. Preventiva.'
+                    : 'Retorno registrado e equipamento liberado!'
+            );
+            setInventory(prev => prev.map(it =>
+                String(it.id) === String(itemId)
+                    ? (updatedEqRows && updatedEqRows[0] ? mapEquip(updatedEqRows[0]) : { ...it, status: updatePayload.status, location: updatePayload.location })
+                    : it
+            ));
 
         } catch (error) {
             console.error("Erro crítico na operação de retorno:", error);
@@ -1125,129 +1229,85 @@ function App() {
         }
     };
 
-    const handleSchedulePreventive = async (tagsList) => {
-        const tags = tagsList.split(/[\s,;\n]+/).map(t => t.trim().toUpperCase()).filter(t => t);
-        if (tags.length === 0) return;
-
-        let foundCount = 0;
-        let notFound = [];
-
-        for (const tag of tags) {
-            const item = inventory.find(i => i.tag && i.tag.trim().toUpperCase() === tag.trim().toUpperCase());
-            if (item) {
-                if (!item.preventiveScheduled) {
-                    try {
-                        const { data, error } = await supabase
-                            .from('equipamentos')
-                            .update({
-                                preventiveScheduled: true,
-                                preventiveScheduledAt: new Date().toISOString()
-                            })
-                            .eq('id', item.id)
-                            .select();
-
-                        if (error || !data || data.length === 0) {
-                            throw new Error('Operação não persistiu no banco');
-                        }
-                        foundCount++;
-                    } catch (err) {
-                        console.error(`Erro ao agendar preventiva para ${tag}:`, err);
-                    }
-                }
-            } else {
-                notFound.push(tag);
-            }
-        }
-
-        if (foundCount > 0) showNotification('success', `${foundCount} equipamento(s) com alerta de preventiva ativado.`);
-        if (notFound.length > 0) setTimeout(() => showNotification('error', `As seguintes TAGs não constam na frota: ${notFound.join(', ')}`), 1500);
+    const handleSyncEquipmentLocal = (updatedRow) => {
+        if (!updatedRow) return;
+        const mapped = mapEquip(updatedRow);
+        setInventory(prev => (prev || []).map(it => String(it.id) === String(mapped.id) ? mapped : it));
     };
 
-    const handleSegregatePreventive = async (tag) => {
-        const item = inventory.find(i => normUpper(i.tag) === normUpper(tag));
-        if (!item) return;
+    const persistOccurrenceFields = async (itemId, overrides) => {
+        const current = inventory.find(i => String(i.id) === String(itemId));
+        const nextNotif = overrides.notificationNumber !== undefined ? overrides.notificationNumber : (current?.notificationNumber || '');
+        const nextOs = overrides.serviceRequestNumber !== undefined ? overrides.serviceRequestNumber : (current?.serviceRequestNumber || '');
+        const nextDamage = overrides.patientDamage !== undefined ? Boolean(overrides.patientDamage) : Boolean(current?.patientDamage);
+        const nextDefect = current?.defectDescription || '';
 
-        try {
-            const { data, error } = await supabase
-                .from('equipamentos')
-                .update({
-                    status: 'preventive', location: 'Ag. Preventiva', preventiveSegregatedAt: new Date().toISOString()
-                })
-                .eq('id', item.id)
-                .select();
+        const updatedNotes = buildMaintenanceNotes({
+            defectDescription: nextDefect,
+            notificationNumber: nextNotif,
+            serviceRequestNumber: nextOs,
+            patientDamage: nextDamage
+        });
 
-            if (error || !data || data.length === 0) {
-                throw new Error('Operação não persistiu no banco');
-            }
-            showNotification('success', `Equipamento ${tag} segregado para preventiva.`);
-        } catch (error) {
-            showNotification('error', `Erro ao segregar: ${error.message}`);
+        const { data, error } = await supabase
+            .from('equipamentos')
+            .update({ maintenance_notes: updatedNotes })
+            .eq('id', itemId)
+            .select();
+
+        if (error || !data || data.length === 0) {
+            throw new Error(error?.message || 'Operação não persistiu no banco');
         }
-    };
 
-    const handleCompletePreventive = async (tag) => {
-        const item = inventory.find(i => normUpper(i.tag) === normUpper(tag));
-        if (!item) return;
-
-        try {
-            const { data, error } = await supabase
-                .from('equipamentos')
-                .update({
-                    status: 'available', location: 'CEIC', preventiveScheduled: false,
-                    preventiveSegregatedAt: null, preventiveScheduledAt: null
-                })
-                .eq('id', item.id)
-                .select();
-
-            if (error || !data || data.length === 0) {
-                throw new Error('Operação não persistiu no banco');
-            }
-            showNotification('success', `Preventiva do ${tag} concluída. Item disponível.`);
-        } catch (error) {
-            showNotification('error', `Erro ao concluir preventiva: ${error.message}`);
-        }
+        const mapped = mapEquip({
+            ...data[0],
+            maintenance_notes: updatedNotes,
+            previousLocation: current?.previousLocation || data[0].previous_location || data[0].previousLocation,
+            returnDate: current?.returnDate || data[0].return_date || data[0].returnDate
+        });
+        setInventory(prev => prev.map(i => String(i.id) === String(itemId) ? mapped : i));
+        return mapped;
     };
 
     const handleUpdateNotification = async (itemId, notificationNumber) => {
-        const hasNotif = notificationNumber.trim().length > 0;
         try {
-            const { data, error } = await supabase
-                .from('equipamentos')
-                .update({
-                    unitNotified: hasNotif,
-                    notificationNumber: hasNotif ? notificationNumber.trim() : null
-                })
-                .eq('id', itemId)
-                .select();
-
-            if (error || !data || data.length === 0) {
-                throw new Error('Operação não persistiu no banco');
-            }
-
-            setInventory(prev => prev.map(i => i.id === itemId ? mapEquip(data[0]) : i));
+            await persistOccurrenceFields(itemId, { notificationNumber: String(notificationNumber || '').trim() });
         } catch (error) {
             console.error("Erro handleUpdateNotification:", error);
+            showNotification('error', `Erro ao salvar notificação: ${error.message}`);
             throw error;
         }
     };
 
     const handleUpdateServiceRequest = async (itemId, reqNumber) => {
         try {
-            const { data, error } = await supabase
-                .from('equipamentos')
-                .update({
-                    serviceRequestNumber: reqNumber.trim().length > 0 ? reqNumber.trim() : null
-                })
-                .eq('id', itemId)
-                .select();
-
-            if (error || !data || data.length === 0) {
-                throw new Error('Operação não persistiu no banco');
+            const cleanOs = String(reqNumber || '').trim();
+            await persistOccurrenceFields(itemId, { serviceRequestNumber: cleanOs });
+            try {
+                await supabase
+                    .from('ceic_ocorrencias')
+                    .update({
+                        os_numero: cleanOs || null,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('equipamento_id', String(itemId))
+                    .eq('status', 'ativa');
+            } catch (syncErr) {
+                console.error("Aviso ao sincronizar OS em ceic_ocorrencias:", syncErr);
             }
-
-            setInventory(prev => prev.map(i => i.id === itemId ? mapEquip(data[0]) : i));
         } catch (error) {
             console.error("Erro handleUpdateServiceRequest:", error);
+            showNotification('error', `Erro ao salvar requisição (OS): ${error.message}`);
+            throw error;
+        }
+    };
+
+    const handleUpdatePatientDamage = async (itemId, hasDamage) => {
+        try {
+            await persistOccurrenceFields(itemId, { patientDamage: Boolean(hasDamage) });
+        } catch (error) {
+            console.error("Erro handleUpdatePatientDamage:", error);
+            showNotification('error', `Erro ao atualizar dano ao paciente: ${error.message}`);
             throw error;
         }
     };
@@ -1839,13 +1899,14 @@ function App() {
                                     <div className={`flex-col space-y-1 overflow-hidden transition-all duration-300 ease-in-out ${isExpanded ? 'flex max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
                                         {grouped[groupName].map(item => {
                                             const IconComponent = item.icon;
+                                            const isActiveItem = currentView === item.id || (item.id === 'admin_preventiva' && currentView === 'reparo');
                                             return (
                                                 <button key={item.id} data-testid={item.testId} onClick={() => handleNavClick(item.id)}
                                                     title={isSidebarCollapsed ? item.label : undefined}
                                                     className={`flex items-center p-3 rounded-xl transition-all
-                                                                duration-200 group ${currentView === item.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}
+                                                                duration-200 group ${isActiveItem ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}
                                                                 ${isSidebarCollapsed ? 'justify-center w-full' : 'w-full'}`}>
-                                                    <IconComponent size={22} className={`shrink-0 ${currentView === item.id ? '' : 'opacity-70 group-hover:opacity-100'}`} />
+                                                    <IconComponent size={22} className={`shrink-0 ${isActiveItem ? '' : 'opacity-70 group-hover:opacity-100'}`} />
                                                     <span className={`font-medium whitespace-nowrap transition-all duration-300 ${isSidebarCollapsed ? 'w-0 opacity-0 ml-0 overflow-hidden' : 'w-auto opacity-100 ml-3'}`}>{item.label}</span>
                                                 </button>
                                             )
@@ -1876,18 +1937,28 @@ function App() {
                 {currentView === 'admin_indicadores' &&
                     <AdminIndicators inventory={inventory} requests={requests} />}
                 {currentView === 'admin_frota' &&
-                    <AdminFleetCRUD inventory={inventory} onAdd={handleAddEquipment}
+                    <AdminFleetCRUD inventory={inventory} unidades={unidades} onAdd={handleAddEquipment}
                         onEdit={handleEditEquipment} onDelete={handleDeleteEquipment}
                         showNotification={showNotification} onReturnByTag={handleReturnByTag} />}
                 {currentView === 'admin_ocorrencias' &&
-                    <AdminOcorrencias inventory={inventory}
+                    <AdminOcorrencias
+                        inventory={inventory}
+                        userProfile={userProfile}
                         onUpdateNotification={handleUpdateNotification}
                         onUpdateServiceRequest={handleUpdateServiceRequest}
-                        showNotification={showNotification} />}
-                {currentView === 'admin_preventiva' &&
-                    <AdminPreventivaView inventory={inventory} onSchedule={handleSchedulePreventive}
-                        onSegregate={handleSegregatePreventive}
-                        onComplete={handleCompletePreventive} />}
+                        onUpdatePatientDamage={handleUpdatePatientDamage}
+                        showNotification={showNotification}
+                    />}
+                {(currentView === 'admin_preventiva' || currentView === 'reparo') &&
+                    <EngenhariaClinicaView
+                        inventory={inventory}
+                        userProfile={userProfile}
+                        showNotification={showNotification}
+                        onSyncEquipment={handleSyncEquipmentLocal}
+                        onReturnFromMaintenance={handleReturnFromMaintenance}
+                        onUpdateServiceRequest={handleUpdateServiceRequest}
+                        initialSection={currentView === 'reparo' ? 'corretiva' : 'preventiva'}
+                    />}
                 {currentView === 'gestao_plantao' && <ShiftHandoverView
                     inventory={inventory} requests={requests}
                 />}
@@ -1914,10 +1985,6 @@ function App() {
                         showNotification={showNotification} initialData={triageData} />}
                 {currentView === 'manutencao' &&
                     <CleaningView inventory={inventory} onRelease={handleReleaseItem} />}
-                {currentView === 'reparo' && <MaintenanceView inventory={inventory}
-                    onReturn={handleReturnFromMaintenance}
-                    showNotification={showNotification} onBack={() =>
-                        setCurrentView('dashboard')} />}
                 {currentView === 'estoque' &&
                     <InventoryViewV2 inventory={inventory} />}
                 {currentView === 'inventario_rapido' && <QuickInventoryView inventory={inventory} showNotification={showNotification} userProfile={userProfile} />}

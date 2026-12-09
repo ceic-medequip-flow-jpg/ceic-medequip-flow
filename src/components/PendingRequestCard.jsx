@@ -21,11 +21,17 @@ export const PendingRequestCard = ({ req, inventory, onFulfill, showNotification
     const isCapnografia = normUpper(req.equipmentType) === 'MODULO DE CAPNOGRAFIA + CABO' || normUpper(req.equipmentType) === 'MODULO DE CAPNOGRAFIA';
     const isAltoFluxo = normUpper(req.equipmentType) === 'ALTO FLUXO';
     const isInvasivo = normUpper(req.equipmentType) === 'VENTILADOR PULMONAR INVASIVO' || normUpper(req.equipmentType).includes('BACKUP - VENTILADOR MEC');
-    const isMultiTag = isCapnografia || isAltoFluxo || isInvasivo;
+    const isMonitorTransporte = normUpper(req.equipmentType) === 'MONITOR DE TRANSPORTE';
+    const isMultiTag = isCapnografia || isAltoFluxo || isInvasivo || isMonitorTransporte;
 
     let multiTagItemsList = [];
+    const optionalMultiTagItems = new Set();
     if (isCapnografia) multiTagItemsList = ['MÓDULO DE CAPNOGRAFIA', 'CABO DE CAPNOGRAFIA', 'CÉLULA DE CAPNOGRAFIA'];
     if (isAltoFluxo) multiTagItemsList = ['ALTO FLUXO', 'UMIDIFICADOR'];
+    if (isMonitorTransporte) {
+        multiTagItemsList = ['MONITOR DE TRANSPORTE', 'MÓDULO MULTIPARAMÉTRICO'];
+        optionalMultiTagItems.add('MÓDULO MULTIPARAMÉTRICO');
+    }
     if (isInvasivo) {
         multiTagItemsList = ['VENTILADOR PULMONAR INVASIVO'];
 
@@ -71,6 +77,10 @@ export const PendingRequestCard = ({ req, inventory, onFulfill, showNotification
 
     const handleConfirm = () => {
         if (isMultiTag) {
+            if (isMonitorTransporte && !(multiTags['MONITOR DE TRANSPORTE'] || '').trim()) {
+                showNotification('error', 'Por favor, informe a TAG do Monitor de Transporte.');
+                return;
+            }
             const enteredTags = [];
             for (const item of multiTagItemsList) {
                 const t = (multiTags[item] || '').trim().toUpperCase();
@@ -82,8 +92,10 @@ export const PendingRequestCard = ({ req, inventory, onFulfill, showNotification
                 showNotification('error', 'Por favor, informe pelo menos uma TAG para realizar o envio parcial ou completo.');
                 return;
             }
-            if (enteredTags.length < multiTagItemsList.length) {
-                if (!window.confirm(`Você não preencheu todas as TAGs do conjunto (preencheu ${enteredTags.length} de ${multiTagItemsList.length}).\n\nTem certeza que deseja enviar o kit INCOMPLETO?`)) {
+            const requiredItems = multiTagItemsList.filter(item => !optionalMultiTagItems.has(item));
+            const filledRequiredCount = requiredItems.filter(item => Boolean((multiTags[item] || '').trim())).length;
+            if (filledRequiredCount < requiredItems.length) {
+                if (!window.confirm(`Você não preencheu todas as TAGs obrigatórias do conjunto (preencheu ${filledRequiredCount} de ${requiredItems.length}).\n\nTem certeza que deseja enviar o kit INCOMPLETO?`)) {
                     return;
                 }
             }
@@ -433,28 +445,46 @@ export const PendingRequestCard = ({ req, inventory, onFulfill, showNotification
                                 </button>
                             ) : isMultiTag ? (
                                 <div className="flex flex-col gap-3">
-                                    {multiTagItemsList.map((item, idx) => (
-                                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
-                                            <span className="text-xs font-bold text-gray-700 min-w-[160px] truncate"
-                                                title={item}>{item}:</span>
-                                            <div className="relative flex-1" data-testid="equipment-tag-input">
-                                                <Tag className="absolute left-3 top-[14px] text-gray-400 z-20 pointer-events-none" size={16} />
-                                                <SearchDropdown
-                                                    value={multiTags[item] || ''}
-                                                    onChange={(val) => setMultiTags({
-                                                        ...multiTags,
-                                                        [item]: val.toUpperCase()
-                                                    })}
-                                                    options={(availableTags[normUpper(item)] || []).filter(Boolean).map(t => ({ value: t, label: t }))}
-                                                    placeholder={`Buscar e selecionar TAG p/ ${item}...`}
-                                                    className="w-full text-sm font-mono pl-[38px] py-[10px]"
-                                                />
+                                    {multiTagItemsList.map((item, idx) => {
+                                        const isOpt = optionalMultiTagItems.has(item);
+                                        return (
+                                            <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                                <span className="text-xs font-bold text-gray-700 min-w-[180px] truncate flex items-center gap-1.5"
+                                                    title={item}>
+                                                    <span>{item}:</span>
+                                                    {isOpt && <span className="text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded">Opcional</span>}
+                                                </span>
+                                                <div className="relative flex-1 flex items-center gap-1.5" data-testid="equipment-tag-input">
+                                                    <div className="relative flex-1">
+                                                        <Tag className="absolute left-3 top-[14px] text-gray-400 z-20 pointer-events-none" size={16} />
+                                                        <SearchDropdown
+                                                            value={multiTags[item] || ''}
+                                                            onChange={(val) => setMultiTags({
+                                                                ...multiTags,
+                                                                [item]: val.toUpperCase()
+                                                            })}
+                                                            options={(availableTags[normUpper(item)] || []).filter(Boolean).map(t => ({ value: t, label: t }))}
+                                                            placeholder={isOpt ? `Opcional — selecionar TAG p/ ${item}...` : `Buscar e selecionar TAG p/ ${item}...`}
+                                                            className="w-full text-sm font-mono pl-[38px] py-[10px]"
+                                                        />
+                                                    </div>
+                                                    {isOpt && multiTags[item] && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setMultiTags(prev => ({ ...prev, [item]: '' }))}
+                                                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
+                                                            title={`Remover ${item} opcional`}
+                                                        >
+                                                            <X size={16} />
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                     <button data-testid="confirm-submit-button" onClick={handleConfirm}
                                         className="h-[44px] px-4 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 flex items-center justify-center whitespace-nowrap mt-1 shadow-sm">
-                                        <BadgeCheck size={18} className="mr-2" /> Confirmar Todos
+                                        <BadgeCheck size={18} className="mr-2" /> {isMonitorTransporte && !(multiTags['MÓDULO MULTIPARAMÉTRICO'] || '').trim() ? 'Confirmar Entrega' : 'Confirmar Todos'}
                                     </button>
                                 </div>
                             ) : (

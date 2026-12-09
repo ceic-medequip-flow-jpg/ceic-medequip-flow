@@ -96,6 +96,18 @@ export const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPick
             }
         }
 
+        if (t === 'MONITOR DE TRANSPORTE') {
+            const modulos = myEquipments.filter(e => normUpper(e.type) === 'MODULO MULTIPARAMETRICO' && !linkedTags.has(e.tag));
+            const modTag = modulos.find(m => {
+                const relatedReq = requests.find(r => r.equipmentTag && r.equipmentTag.includes(normUpper(item.tag)) && r.equipmentTag.includes(normUpper(m.tag)));
+                return relatedReq || (m.location === item.location && m.patient_mv === item.patient_mv && m.patient_mv);
+            });
+            if (modTag) {
+                item.pairedModuloMultiparametrico = modTag;
+                linkedTags.add(modTag.tag);
+            }
+        }
+
         if (t === 'MODULO DE CAPNOGRAFIA' || t === 'MÓDULO DE CAPNOGRAFIA') {
             const cabos = myEquipments.filter(e => normUpper(e.type) === 'CABO DE CAPNOGRAFIA' && !linkedTags.has(e.tag));
             const caboTag = cabos.find(c => {
@@ -188,6 +200,12 @@ export const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPick
                 equipmentTag: selectedItem.pairedCapnoCelula.tag, collaboratorName, collaboratorBadge, hasIssue, issueDescription
             });
         }
+        if (selectedItem.pairedModuloMultiparametrico) {
+            await new Promise(r => setTimeout(r, 200));
+            await onRequestPickup({
+                equipmentTag: selectedItem.pairedModuloMultiparametrico.tag, collaboratorName, collaboratorBadge, hasIssue, issueDescription
+            });
+        }
 
         setModalOpen(false);
     };
@@ -204,8 +222,10 @@ export const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPick
         }
         let tagPayload = selectedItem.tag;
         if (selectedItem.pairedCassete) tagPayload += `, ${selectedItem.pairedCassete.tag}`;
+        if (selectedItem.pairedUmidificador) tagPayload += `, ${selectedItem.pairedUmidificador.tag}`;
         if (selectedItem.pairedCapnoCabo) tagPayload += `, ${selectedItem.pairedCapnoCabo.tag}`;
         if (selectedItem.pairedCapnoCelula) tagPayload += `, ${selectedItem.pairedCapnoCelula.tag}`;
+        if (selectedItem.pairedModuloMultiparametrico) tagPayload += `, ${selectedItem.pairedModuloMultiparametrico.tag}`;
 
         onTransferEquipment({
             equipmentTag: tagPayload, destination: destinationSector, destinationBed,
@@ -242,12 +262,18 @@ export const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPick
             const pedido = requests.find(r => normUpper(r.equipmentTag).includes(normUpper(selectedItem.tag)) && r.status === 'in_transfer');
             try {
                 await onConfirmTransfer(selectedItem, pedido, { name: collaboratorName, badge: collaboratorBadge });
+                if (selectedItem.pairedModuloMultiparametrico) {
+                    await onConfirmTransfer(selectedItem.pairedModuloMultiparametrico, pedido, { name: collaboratorName, badge: collaboratorBadge });
+                }
                 ok = true;
             } catch (err) {
                 ok = false;
             }
         } else {
             ok = await onConfirmReceipt({ equipmentTag: selectedItem.tag, collaboratorName, collaboratorBadge });
+            if (ok && selectedItem.pairedModuloMultiparametrico) {
+                await onConfirmReceipt({ equipmentTag: selectedItem.pairedModuloMultiparametrico.tag, collaboratorName, collaboratorBadge });
+            }
         }
 
         setConfirmingReceiptTag(null);
@@ -566,6 +592,12 @@ export const MyAreaEquipmentView = ({ inventory, sector, requests, onRequestPick
                                                                         <span className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-md text-indigo-800 shadow-sm text-xs font-medium">
                                                                             <Tag size={12} className="text-indigo-500" />
                                                                             Célula Vinculada: <span className="font-bold font-mono">{item.pairedCapnoCelula.tag}</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {item.pairedModuloMultiparametrico && (
+                                                                        <span className="flex items-center gap-1.5 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-md text-purple-800 shadow-sm text-xs font-medium">
+                                                                            <Tag size={12} className="text-purple-500" />
+                                                                            Módulo Multiparamétrico Vinculado: <span className="font-bold font-mono">{item.pairedModuloMultiparametrico.tag}</span>
                                                                         </span>
                                                                     )}
                                                                     {isPendingTransferToMe && <span

@@ -65,6 +65,8 @@ export const ReturnView = ({ inventory, onReturnByTag, showNotification, initial
             expectedTypes = ['VENTILADOR PULMONAR INVASIVO', 'CASSETE EXPIRATÓRIO', 'UMIDIFICADOR'];
         } else if (t === 'ALTO FLUXO' || t === 'UMIDIFICADOR') {
             expectedTypes = ['ALTO FLUXO', 'VENTILADOR PULMONAR INVASIVO', 'UMIDIFICADOR'];
+        } else if (t === 'MONITOR DE TRANSPORTE' || t === 'MODULO MULTIPARAMETRICO') {
+            expectedTypes = ['MONITOR DE TRANSPORTE', 'MODULO MULTIPARAMETRICO'];
         }
 
         let parts = [];

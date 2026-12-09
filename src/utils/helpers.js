@@ -71,6 +71,72 @@ export const mapPedido = (raw) => {
     };
 };
 
+export const parseMaintenanceNotes = (notesStr) => {
+    const raw = String(notesStr || '').trim();
+    if (!raw) {
+        return {
+            defect: '',
+            notificationNumber: null,
+            unitNotified: false,
+            serviceRequestNumber: null,
+            patientDamage: null
+        };
+    }
+
+    const parts = raw.split(/\s*\|\s*/).map(p => p.trim()).filter(Boolean);
+    const defectParts = [];
+    let notificationNumber = null;
+    let unitNotified = false;
+    let serviceRequestNumber = null;
+    let patientDamage = null;
+
+    parts.forEach(part => {
+        const notifMatch = part.match(/^Notificado\s*\(N[º°o]?:\s*(.+?)\)$/i) || part.match(/^Notifica[çc][ãa]o:\s*(.+)$/i);
+        const osMatch = part.match(/^OS:\s*(.+)$/i) || part.match(/^Req\.?\s*Servi[çc]o:\s*(.+)$/i);
+        const danoExplicitMatch = part.match(/^Dano(?:\s+ao\s+paciente)?:\s*(SIM|N[ÃA]O)$/i);
+
+        if (notifMatch) {
+            const val = notifMatch[1].trim();
+            unitNotified = true;
+            if (val && val.toUpperCase() !== 'N/A' && val !== '-') {
+                notificationNumber = val;
+            }
+        } else if (osMatch) {
+            const val = osMatch[1].trim();
+            if (val && val.toUpperCase() !== 'N/A' && val !== '-') {
+                serviceRequestNumber = val;
+            }
+        } else if (danoExplicitMatch) {
+            patientDamage = normUpper(danoExplicitMatch[1]) === 'SIM';
+        } else if (/^Danos?\s+ao\s+paciente$/i.test(part)) {
+            patientDamage = true;
+        } else {
+            defectParts.push(part.replace(/^Defeito:\s*/i, '').trim());
+        }
+    });
+
+    return {
+        defect: defectParts.filter(Boolean).join(' | '),
+        notificationNumber,
+        unitNotified,
+        serviceRequestNumber,
+        patientDamage
+    };
+};
+
+export const buildMaintenanceNotes = ({ defectDescription, notificationNumber, serviceRequestNumber, patientDamage }) => {
+    const parts = [];
+    const cleanDefect = trimText(defectDescription);
+    if (cleanDefect) parts.push(`Defeito: ${cleanDefect}`);
+    if (patientDamage === true) parts.push('Dano: SIM');
+    else if (patientDamage === false) parts.push('Dano: NÃO');
+    const cleanNotif = trimText(notificationNumber);
+    if (cleanNotif) parts.push(`Notificado (Nº: ${cleanNotif})`);
+    const cleanOs = trimText(serviceRequestNumber);
+    if (cleanOs) parts.push(`OS: ${cleanOs}`);
+    return parts.join(' | ');
+};
+
 export const mapEquip = (raw) => {
     if (!raw) return null;
     const location = trimText(raw.location || raw.Location || 'CEIC');
@@ -78,7 +144,26 @@ export const mapEquip = (raw) => {
     const specificLocation = trimText(raw.specific_location || raw.specificLocation || raw.specificlocation || raw.SpecificLocation || '');
     const transferTo = trimText(raw.transfer_to || raw.transferTo || raw.transferto || '');
     const transferToBed = trimText(raw.transfer_to_bed || raw.transferToBed || raw.transfertobed || '');
-    const previousLocation = trimText(raw.previousLocation || raw.previouslocation || '');
+    const previousLocation = trimText(raw.previous_location || raw.previousLocation || raw.previouslocation || '');
+
+    const rawMaintNotes = raw.maintenance_notes || raw.maintenanceNotes || null;
+    const parsedNotes = parseMaintenanceNotes(rawMaintNotes);
+
+    const notificationNumber = trimText(
+        raw.notification_number || raw.notificationNumber || raw.notificationnumber || parsedNotes.notificationNumber || ''
+    ) || null;
+    const serviceRequestNumber = trimText(
+        raw.service_request_number || raw.serviceRequestNumber || raw.servicerequestnumber || parsedNotes.serviceRequestNumber || ''
+    ) || null;
+    const unitNotified = Boolean(
+        raw.unit_notified ?? raw.unitNotified ?? raw.unitnotified ?? (parsedNotes.unitNotified || Boolean(notificationNumber))
+    );
+    const patientDamage = Boolean(
+        raw.patient_damage ?? raw.patientDamage ?? raw.patientdamage ?? (parsedNotes.patientDamage ?? false)
+    );
+    const defectDescription = trimText(
+        raw.defect_description || raw.defectdescription || raw.defectDescription || parsedNotes.defect || rawMaintNotes || ''
+    ) || null;
 
     return {
         ...raw,
@@ -97,14 +182,17 @@ export const mapEquip = (raw) => {
         receivedBySector: raw.received_by_sector ?? raw.receivedBySector ?? raw.receivedbysector ?? null,
         previousLocation: previousLocation || null,
         in_use_since: raw.in_use_since || raw.inUseSince || raw.in_use_since || raw.inusesince || null,
-        returnDate: raw.returnDate || raw.returndate || null,
-        lastCleaned: raw.lastCleaned || raw.lastcleaned || null,
-        notificationNumber: raw.notificationNumber || raw.notificationnumber || null,
-        serviceRequestNumber: raw.serviceRequestNumber || raw.servicerequestnumber || null,
-        unitNotified: raw.unitNotified ?? raw.unitnotified ?? false,
-        patientDamage: raw.patientDamage ?? raw.patientdamage ?? false,
-        defectDescription: raw.defectdescription || raw.defectDescription || raw.maintenance_notes || null,
-        maintenance_notes: raw.maintenance_notes || raw.maintenanceNotes || null,
+        returnDate: raw.return_date || raw.returnDate || raw.returndate || null,
+        lastCleaned: raw.last_cleaned || raw.lastCleaned || raw.lastcleaned || null,
+        notificationNumber,
+        serviceRequestNumber,
+        unitNotified,
+        patientDamage,
+        defectDescription,
+        maintenance_notes: rawMaintNotes,
+        preventiveScheduled: Boolean(raw.preventive_scheduled ?? raw.preventiveScheduled ?? raw.preventivescheduled ?? false),
+        preventiveScheduledAt: raw.preventive_scheduled_at || raw.preventiveScheduledAt || raw.preventivescheduledat || null,
+        preventiveSegregatedAt: raw.preventive_segregated_at || raw.preventiveSegregatedAt || raw.preventivesegregatedat || null,
     };
 };
 
