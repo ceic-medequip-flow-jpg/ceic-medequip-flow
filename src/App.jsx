@@ -42,7 +42,7 @@ function App() {
         const profileRole = String(userProfileRef.current?.role || '').toUpperCase();
         if (profileRole.includes('OPERACIONAL') || profileRole.includes('ASSISTENCIAL')) {
             try {
-                new Notification(title, { body, icon: '/favicon.ico' });
+                new Notification(title, { body, icon: logoCeic });
             } catch (e) {
                 console.error("Erro ao exibir notificação de navegador", e);
             }
@@ -1472,20 +1472,33 @@ function App() {
                 throw new Error("Parâmetros inválidos para confirmação.");
             }
 
-            // Descobre o leito de destino se foi informado na transferencia
+            // Descobre o destino, leito e paciente atualizados informados na transferência/remanejamento
             const eqToUpdate = inventory.find(i => tagsToConfirm.includes(normUpper(i.tag)));
-            const incomingBed = eqToUpdate?.transferToBed || pedidoObj?.patient_bed || null;
+            const destLocation = eqToUpdate?.transferTo || pedidoObj?.transfer_to || userProfile?.login || userProfile?.sector;
+            const incomingBed = eqToUpdate?.transferToBed || pedidoObj?.patientBed || pedidoObj?.patient_bed || null;
+
+            const rawPedidoPatientName = pedidoObj?.patientName && pedidoObj.patientName !== 'Não Informado'
+                ? pedidoObj.patientName
+                : (pedidoObj?.patient_name || null);
+            const rawPedidoPatientMv = pedidoObj?.patient_mv && pedidoObj.patient_mv !== '000000'
+                ? pedidoObj.patient_mv
+                : null;
+            const updatedPatientName = rawPedidoPatientName ?? eqToUpdate?.patientName ?? null;
+            const updatedPatientMv = rawPedidoPatientMv ?? eqToUpdate?.patient_mv ?? null;
+            const nowIso = new Date().toISOString();
 
             // 1. Atualiza o Equipamento (Payload Limpo e Sanitizado):
             const payloadAtualizacao = {
-                location: userProfile?.sector || userProfile?.login, // Atualiza para o setor logado
+                location: destLocation,       // Atualiza para o setor destino
                 transfer_status: null,        // Limpa usando null nativo
                 transfer_to: null,            // Limpa usando null nativo
                 transfer_to_bed: null,
                 specific_location: incomingBed, // ATUALIZA O LEITO NO EQUIPAMENTO!
+                patient_name: updatedPatientName,
+                patient_mv: updatedPatientMv,
                 received_by_sector: true,
                 status: 'allocated',
-                in_use_since: new Date().toISOString()
+                in_use_since: nowIso
             };
 
             const { error: equipError } = await supabase.from('equipamentos')
@@ -1507,11 +1520,11 @@ function App() {
                 if (eq) {
                     await registrarLogMovimentacao(
                         eq.id,
-                        'Em Trânsito',
-                        userProfile?.sector || userProfile?.login,
-                        pedidoObj?.patient_mv || null,
+                        eq.location || 'Em Trânsito',
+                        destLocation,
+                        updatedPatientMv,
                         receiverData.name ? `${receiverData.name} (Mat: ${receiverData.badge})` : null,
-                        'Equipamento Recebido'
+                        `Equipamento Recebido${updatedPatientName ? ` | Paciente: ${updatedPatientName}` : ''}${incomingBed ? ` | Leito/Sala: ${incomingBed}` : ''}`
                     );
                 }
             }
@@ -1521,10 +1534,9 @@ function App() {
             if (pedidoId) {
                 const { data, error } = await supabase.from('pedidos').update({
                     status: 'delivered', // Volta ao status de entregue/normal
-                    sector: userProfile?.sector || userProfile?.login, // A posse do pedido passa para o novo setor
-                    requester_name: userProfile?.name,
-                    requester_badge: userProfile?.login,
-                    fulfilled_at: new Date().toISOString()
+                    sector: destLocation, // A posse do pedido passa para o novo setor
+                    transfer_to: null,
+                    fulfilled_at: nowIso
                 }).eq('id', pedidoId).select();
                 if (error) throw error;
                 if (data && data[0]) pedidoAtualizado = data[0];
@@ -1532,7 +1544,19 @@ function App() {
 
             // Atualiza estado local
             setInventory(prev => prev.map(eq =>
-                tagsToConfirm.includes(normUpper(eq.tag)) ? { ...eq, location: userProfile?.sector || userProfile?.login, transferStatus: null, transferTo: null, transferToBed: null, specificLocation: incomingBed, receivedBySector: true, status: 'allocated' } : eq
+                tagsToConfirm.includes(normUpper(eq.tag)) ? {
+                    ...eq,
+                    location: destLocation,
+                    transferStatus: null,
+                    transferTo: null,
+                    transferToBed: null,
+                    specificLocation: incomingBed,
+                    patientName: updatedPatientName || '',
+                    patient_mv: updatedPatientMv || '',
+                    receivedBySector: true,
+                    status: 'allocated',
+                    in_use_since: nowIso
+                } : eq
             ));
 
             if (pedidoAtualizado) {
@@ -1639,62 +1663,133 @@ function App() {
         }
     };
 
-    const handleRemanejamento = async ({ tag, destination, destinationBed, patient_mv, patientName, collaboratorName, collaboratorBadge }) => {
-        const item = inventory.find(i => normUpper(i.tag) === normUpper(tag));
-        if (!item) return;
+    const handleRemanejamento = async ({
+        tag,
+        pairedTags = [],
+        destination,
+        destinationBed,
+        changePatient = false,
+        patient_mv,
+        patientName,
+        originalPatientName = '',
+        originalPatientMv = '',
+        collaboratorName,
+        collaboratorBadge
+    }) => {
+        const allTags = Array.from(new Set([tag, ...(pairedTags || [])].map(normUpper).filter(Boolean)));
+        if (allTags.length === 0) return false;
+
+        const primaryItem = inventory.find(i => normUpper(i.tag) === allTags[0]);
+        if (!primaryItem) {
+            showNotification('error', `Equipamento ${tag} não encontrado no inventário.`);
+            return false;
+        }
+
+        const itemsToMove = inventory.filter(i => allTags.includes(normUpper(i.tag)));
+        const dbTags = itemsToMove.map(i => i.tag);
 
         // Garante que apenas a sigla limpa seja salva e processada em todo o fluxo
-        destination = destination ? destination.trim().split(' ')[0] : '';
+        const destinationCode = destination ? destination.trim().split(' ')[0] : '';
+        if (!destinationCode) {
+            showNotification('error', 'Informe o setor de destino.');
+            return false;
+        }
+
+        const originSector = primaryItem.location || 'CEIC';
+        const finalPatientName = (patientName || '').trim() || originalPatientName || null;
+        const finalPatientMv = (patient_mv || '').trim() || originalPatientMv || null;
+        const finalBed = (destinationBed || '').trim() || null;
+        const nowIso = new Date().toISOString();
 
         try {
-            // BLINDAGEM: Atualiza apenas transfer_status e transfer_to, sem mudar a location ainda
+            // 1. Atualiza equipamentos em trânsito (sem alterar location nem paciente definitivo até o aceite do setor destino)
             const { data: eqData, error: eqError } = await supabase
                 .from('equipamentos')
                 .update({
                     transfer_status: 'in_transit',
-                    transfer_to: destination
+                    transfer_to: destinationCode,
+                    transfer_to_bed: finalBed
                 })
-                .eq('tag', tag)
+                .in('tag', dbTags)
                 .select();
 
             if (eqError || !eqData || eqData.length === 0) {
-                throw new Error('Operação não persistiu no banco de equipamentos');
+                throw new Error(eqError?.message || 'Operação não persistiu no banco de equipamentos');
             }
 
-            await registrarLogMovimentacao(
-                item.id,
-                item.location,
-                destination,
-                patient_mv,
-                collaboratorName
-            );
+            // 2. Cria pedido de remanejamento para aparecer na aba "Meus Pedidos" do setor destino aguardando recebimento
+            const remanejamentoNotes = [
+                `Remanejamento: ${originSector} → ${destinationCode}`,
+                changePatient
+                    ? `Paciente alterado (Anterior: ${originalPatientName || 'N/D'} | MV: ${originalPatientMv || 'N/D'})`
+                    : 'Mesmo paciente mantido',
+                `Movimentado por: ${collaboratorName} (Mat: ${collaboratorBadge})`
+            ];
 
-            // Tenta atualizar o pedido ativo para manter histórico coerente
-            const activeReq = requests.find(r => normUpper(r.equipmentTag).includes(normUpper(tag)) && (r.status === 'delivered' || r.status === 'aprovado' || r.status === 'approved'));
-            if (activeReq) {
-                await supabase
-                    .from('pedidos')
-                    .update({
-                        status: 'in_transfer',
-                        transfer_to: destination,
-                        fulfilled_at: new Date().toISOString()
-                    })
-                    .eq('id', activeReq.id);
+            const newRemanejamentoPedido = {
+                status: 'in_transfer',
+                kind: 'remanejamento',
+                equipment_type: primaryItem.type || primaryItem.model || 'EQUIPAMENTO',
+                equipment_tag: dbTags.join(', '),
+                sector: originSector,
+                transfer_to: destinationCode,
+                patient_name: finalPatientName,
+                patient_mv: finalPatientMv,
+                patient_bed: finalBed,
+                requester_name: collaboratorName,
+                requester_badge: collaboratorBadge,
+                accessories: remanejamentoNotes,
+                is_urgent: false,
+                fulfilled_at: nowIso
+            };
+
+            const { data: reqData, error: reqError } = await supabase
+                .from('pedidos')
+                .insert([newRemanejamentoPedido])
+                .select()
+                .single();
+
+            if (reqError || !reqData) {
+                throw new Error(reqError?.message || 'Falha ao registrar pedido de recebimento para o setor destino');
             }
 
-            // Atualiza inventário localmente para refletir a intenção
+            await registrarLogPedido(reqData.id, null, 'in_transfer');
+
+            // 3. Registra log de movimentação para rastreabilidade completa
+            const obsLog = `Remanejamento (${originSector} → ${destinationCode})${finalBed ? ` | Leito/Sala: ${finalBed}` : ''}${changePatient ? ` | Novo paciente: ${finalPatientName || 'N/D'}` : ' | Mesmo paciente'}`;
+            for (const eq of itemsToMove) {
+                await registrarLogMovimentacao(
+                    eq.id,
+                    eq.location || originSector,
+                    destinationCode,
+                    finalPatientMv,
+                    `${collaboratorName} (Mat: ${collaboratorBadge})`,
+                    obsLog
+                );
+            }
+
+            // 4. Atualiza estado local imediatamente
             setInventory(prev => prev.map(eq =>
-                normUpper(eq.tag) === normUpper(tag) ? { ...eq, transferStatus: 'in_transit', transferTo: destination } : eq
+                allTags.includes(normUpper(eq.tag))
+                    ? { ...eq, transferStatus: 'in_transit', transferTo: destinationCode, transferToBed: finalBed }
+                    : eq
             ));
 
-            if (activeReq) {
-                setRequests(prev => prev.map(r => r.id === activeReq.id ? { ...r, status: 'in_transfer', transfer_to: destination } : r));
-            }
+            const mappedPedido = mapPedido(reqData);
+            setRequests(prev => {
+                if (prev.some(r => r.id === mappedPedido.id)) return prev;
+                return [mappedPedido, ...prev];
+            });
 
-            showNotification('success', `Transferência de ${tag} para ${destination} iniciada (Aguardando aceite).`);
-            setCurrentView('admin_dashboard');
+            showNotification(
+                'success',
+                `Remanejamento de ${dbTags.join(', ')} para ${destinationCode} enviado! Aguardando confirmação de recebimento em Meus Pedidos.`
+            );
+            return true;
         } catch (error) {
+            console.error('Erro em handleRemanejamento:', error);
             showNotification('error', `Erro ao iniciar remanejamento: ${error.message}`);
+            return false;
         }
     };
 
@@ -1712,10 +1807,19 @@ function App() {
             if (!isActive) return false;
 
             if (isSupervisor09B2) {
-                return blocos.includes(p.sector) || blocos.some(b => p.sector && p.sector.startsWith(b + ' - ')) || blocos.includes(p.transfer_to);
+                return blocos.some(b =>
+                    sameText(p.sector, b) ||
+                    (p.sector && normUpper(p.sector).startsWith(b + ' - ')) ||
+                    sameText(p.transfer_to, b)
+                );
             }
 
-            return (p.sector === userProfile?.login || (p.sector && p.sector.startsWith(userProfile?.login + ' - ')) || p.requesterBadge === userProfile?.login || p.transfer_to === userProfile?.login);
+            return (
+                sameText(p.sector, userProfile?.login) ||
+                (p.sector && normUpper(p.sector).startsWith(normUpper(userProfile?.login) + ' - ')) ||
+                sameText(p.requesterBadge, userProfile?.login) ||
+                sameText(p.transfer_to, userProfile?.login)
+            );
         });
     }, [requests, userProfile]);
 
@@ -1754,10 +1858,19 @@ function App() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <div className="flex flex-col items-center">
-                    <Activity className="text-blue-600 animate-spin mb-4" size={48} />
-                    <p className="text-gray-500 font-medium">Carregando dados do sistema...</p>
+            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-white to-blue-50/70">
+                <div className="flex flex-col items-center gap-5 px-6">
+                    <img
+                        src={logoCeic}
+                        alt="Logo CEIC"
+                        className="w-40 sm:w-48 h-auto object-contain animate-pulse drop-shadow-sm"
+                    />
+                    <div className="w-44 h-1.5 bg-blue-100 rounded-full overflow-hidden">
+                        <div className="h-full w-1/2 bg-[#005a9c] rounded-full animate-[ceicBar_1.2s_ease-in-out_infinite]" />
+                    </div>
+                    <p className="text-slate-500 text-sm font-medium tracking-wide">
+                        Carregando dados do sistema...
+                    </p>
                 </div>
             </div>
         );
@@ -1931,7 +2044,19 @@ function App() {
 
             <main
                 className={`transition-all duration-300 ease-in-out p-4 sm:p-6 md:p-8 min-h-[calc(100vh-64px)] md:min-h-screen flex-1 min-w-0 w-full md:w-auto overflow-x-hidden ${isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} print:m-0 print:p-0 print:w-full print:block print:max-w-none`}>
-                <Suspense fallback={<div className="flex items-center justify-center py-24 text-gray-500 font-semibold">Carregando tela...</div>}>
+                <Suspense fallback={
+                    <div className="flex flex-col items-center justify-center py-24 gap-4 animate-fade-in">
+                        <img
+                            src={logoCeic}
+                            alt="Logo CEIC"
+                            className="w-28 h-auto object-contain animate-pulse opacity-90"
+                        />
+                        <div className="w-32 h-1 bg-blue-100 rounded-full overflow-hidden">
+                            <div className="h-full w-1/2 bg-[#005a9c] rounded-full animate-[ceicBar_1.2s_ease-in-out_infinite]" />
+                        </div>
+                        <span className="text-slate-500 text-sm font-medium">Carregando tela...</span>
+                    </div>
+                }>
                 {currentView === 'admin_dashboard' &&
                     <AdminDashboard inventory={inventory} requests={requests} />}
                 {currentView === 'admin_indicadores' &&
@@ -1963,7 +2088,7 @@ function App() {
                     inventory={inventory} requests={requests}
                 />}
                 {currentView === 'admin_remanejamento' &&
-                    <AdminRemanejamento inventory={inventory} onRemanejamento={handleRemanejamento}
+                    <AdminRemanejamento inventory={inventory} requests={requests} onRemanejamento={handleRemanejamento}
                         showNotification={showNotification} unidades={unidades} />}
                 {currentView === 'admin_entrega_ativa' && <AdminEntregaWrapper
                     onCreateRequest={handleCreateRequest} showNotification={showNotification}

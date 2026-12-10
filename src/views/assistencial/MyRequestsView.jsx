@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Package, AlertTriangle, User, Clock, Siren, CheckCircle, List, X, Send, XCircle } from 'lucide-react';
-import { normUpper, sameText, getSlaInfo } from '../../utils/helpers';
+import { normUpper, sameText, splitTagList, getSlaInfo } from '../../utils/helpers';
 import { LiveTimer } from '../../components/SharedUI';
 
 export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist, showNotification, inventory, userProfile, onConfirmTransfer }) => {
@@ -121,10 +121,25 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
                             <X size={20} />
                         </button>
                     </div>
-                    <div className="bg-green-50 p-3 rounded-lg mb-5 text-sm text-green-800 border border-green-200">
+                    <div className="bg-green-50 p-3 rounded-lg mb-5 text-sm text-green-800 border border-green-200 space-y-1">
                         <p><span className="font-bold">Item:</span> {receiptModalData.req.equipmentType}</p>
-                        <p className="font-mono text-lg font-bold mt-1">TAG(s): {receiptModalData.req.equipmentTag}</p>
-                        <p className="text-green-600 mt-2 text-xs">A CEIC informou a entrega deste equipamento na sua unidade. Confirme o recebimento abaixo.</p>
+                        <p className="font-mono text-lg font-bold">TAG(s): {receiptModalData.req.equipmentTag}</p>
+                        {(receiptModalData.req.patientName && receiptModalData.req.patientName !== 'Não Informado') && (
+                            <p className="text-xs text-green-900 pt-1 border-t border-green-200/70">
+                                <span className="font-bold">Paciente:</span> {receiptModalData.req.patientName}
+                                {receiptModalData.req.patient_mv && receiptModalData.req.patient_mv !== '000000'
+                                    ? ` | MV: ${receiptModalData.req.patient_mv}`
+                                    : ''}
+                                {receiptModalData.req.patientBed
+                                    ? ` | Leito/Sala: ${receiptModalData.req.patientBed}`
+                                    : ''}
+                            </p>
+                        )}
+                        <p className="text-green-700 pt-1 text-xs">
+                            {receiptModalData.req.kind === 'remanejamento'
+                                ? 'Este equipamento foi remanejado para a sua unidade. Confira os dados do paciente e confirme o recebimento abaixo.'
+                                : 'A CEIC informou a entrega deste equipamento na sua unidade. Confirme o recebimento abaixo.'}
+                        </p>
                     </div>
                     <div className="space-y-4 mb-6">
                         <div>
@@ -197,7 +212,14 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
                                                                 <Package size={20} />}
                                                         </div>
                                                         <div className="flex-1">
-                                                            <h3 data-testid="request-equipment-name" className="font-bold text-gray-800">{req.equipmentType}</h3>
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <h3 data-testid="request-equipment-name" className="font-bold text-gray-800">{req.equipmentType}</h3>
+                                                                {req.kind === 'remanejamento' && (
+                                                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                                                                        Remanejamento
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             <p className="text-sm text-gray-600 mt-1">{req.accessories && req.accessories.length > 0
                                                                 ? req.accessories.join(', ') : 'Sem detalhes adicionais'}</p>
                                                             <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
@@ -236,7 +258,8 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
 
                                                             {req.status === 'in_transfer' && (
                                                                 (() => {
-                                                                    const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
+                                                                    const reqTags = splitTagList(req.equipmentTag);
+                                                                    const equip = inventory?.find(i => reqTags.includes(normUpper(i.tag)));
                                                                     const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
                                                                     if (isReceiver) {
                                                                         return (
@@ -311,7 +334,8 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
                                                             )}
                                                             {req.status === 'in_transfer' ? (
                                                                 (() => {
-                                                                    const equip = inventory?.find(i => normUpper(i.tag) === normUpper(req.equipmentTag));
+                                                                    const reqTags = splitTagList(req.equipmentTag);
+                                                                    const equip = inventory?.find(i => reqTags.includes(normUpper(i.tag)));
                                                                     const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
                                                                     if (isReceiver) {
                                                                         return (

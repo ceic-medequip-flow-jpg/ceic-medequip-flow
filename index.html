@@ -3,10 +3,68 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#005a9c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CEIC" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Sistema CEIC v2.0</title>
+    <style>
+      @keyframes ceicPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.78; transform: scale(0.97); }
+      }
+      @keyframes ceicBar {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(250%); }
+      }
+      .ceic-boot-splash {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        gap: 20px;
+      }
+      .ceic-boot-logo {
+        width: 176px;
+        height: auto;
+        animation: ceicPulse 1.8s ease-in-out infinite;
+      }
+      .ceic-boot-track {
+        width: 180px;
+        height: 4px;
+        border-radius: 9999px;
+        background: #dbeafe;
+        overflow: hidden;
+      }
+      .ceic-boot-bar {
+        width: 45%;
+        height: 100%;
+        border-radius: 9999px;
+        background: #005a9c;
+        animation: ceicBar 1.2s ease-in-out infinite;
+      }
+      .ceic-boot-text {
+        color: #64748b;
+        font-size: 14px;
+        font-weight: 500;
+        margin: 0;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="ceic-boot-splash">
+        <img src="/icon-192.png" alt="Logo CEIC" class="ceic-boot-logo" />
+        <div class="ceic-boot-track"><div class="ceic-boot-bar"></div></div>
+        <p class="ceic-boot-text">Carregando sistema CEIC...</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -7,6 +7,7 @@ import { PendingRequestCard } from '../../components/PendingRequestCard';
 export const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill, showNotification, onProcessPickup,
     onCancelRequest, onNotifyRequester, onClaimPickup, soundEnabled, setSoundEnabled }) => {
     const [filter, setFilter] = useState('all');
+    const [activeTab, setActiveTab] = useState('fila'); // 'fila' | 'pendencias'
     // (fix) soundEnabled vem do App via props
     const pending = requests.filter(r => {
         // Ignorar pedidos que são transferências de remanejamento (possuem transfer_to definido)
@@ -170,6 +171,9 @@ export const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill
 
     const inTransitEquipments = inventory.filter(i => i.transferStatus === 'in_transit');
 
+    const filaCount = sortedSections.novosPedidos.length + sortedSections.devolucoes.length + sortedSections.filaEspera.length;
+    const pendenciasCount = sortedSections.aguardandoConfirmacao.length + inTransitEquipments.length;
+
     return (
         <div className="space-y-6 pb-20 animate-fade-in" data-testid="operational-dashboard">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
@@ -211,34 +215,131 @@ export const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible">
-                <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-                    <h3 className="font-bold text-gray-700 flex items-center">
-                        <ClipboardList className="mr-2" size={20} /> Fila de Solicitações {filter === 'urgent' && <span
-                            className="text-red-500 ml-2">(Filtrando Urgências)</span>}
-                    </h3>
-                    <span className="text-xs text-gray-500">{filteredPending.length} aguardando</span>
-                </div>
-                <div className="flex flex-col gap-6 p-6 bg-gray-50/50">
-                    {filteredPending.length === 0 ? <div className="p-8 text-center text-gray-400">Nenhuma solicitação
-                        encontrada no filtro atual.</div> :
-                        <>
-                            {sortedSections.novosPedidos.length > 0 && (
-                                <div className="border-2 border-blue-200 rounded-xl overflow-visible shadow-sm bg-white">
-                                    <div className="bg-blue-50 px-5 py-3 border-b-2 border-blue-200 rounded-t-[10px] font-extrabold text-blue-900 text-base flex items-center gap-2">
-                                        <BadgeCheck size={18} /> Novos Pedidos ({sortedSections.novosPedidos.length})
-                                    </div>
-                                    <div className="divide-y divide-gray-100">
-                                        {sortedSections.novosPedidos.map(req => (
-                                            <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
-                                                showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
-                                                onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+            {/* MENU SUPERIOR DE ABAS EMBAIXO DOS CARDS */}
+            <div className="bg-white p-1.5 rounded-xl shadow-sm border border-gray-200 flex flex-col sm:flex-row gap-1.5">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('fila')}
+                    className={`flex-1 flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg font-bold text-sm transition-all ${
+                        activeTab === 'fila'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
+                    }`}
+                >
+                    <ClipboardList size={18} />
+                    <span>Aguardando Atendimento</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+                        activeTab === 'fila'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-blue-100 text-blue-700'
+                    }`}>
+                        {filaCount}
+                    </span>
+                </button>
 
-                            {sortedSections.aguardandoConfirmacao.length > 0 && (
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('pendencias')}
+                    className={`flex-1 flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg font-bold text-sm transition-all ${
+                        activeTab === 'pendencias'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
+                    }`}
+                >
+                    <Truck size={18} />
+                    <span>Pendências de Movimentação</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+                        activeTab === 'pendencias'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-amber-100 text-amber-800'
+                    }`}>
+                        {pendenciasCount}
+                    </span>
+                </button>
+            </div>
+
+            {activeTab === 'fila' && (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible animate-fade-in">
+                    <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-xl">
+                        <h3 className="font-bold text-gray-700 flex items-center">
+                            <ClipboardList className="mr-2" size={20} /> Fila de Solicitações {filter === 'urgent' && <span
+                                className="text-red-500 ml-2">(Filtrando Urgências)</span>}
+                        </h3>
+                        <span className="text-xs text-gray-500">{filaCount} aguardando</span>
+                    </div>
+                    <div className="flex flex-col gap-6 p-6 bg-gray-50/50">
+                        {filaCount === 0 ? (
+                            <div className="p-8 text-center text-gray-400">
+                                Nenhuma solicitação encontrada no filtro atual.
+                            </div>
+                        ) : (
+                            <>
+                                {sortedSections.novosPedidos.length > 0 && (
+                                    <div className="border-2 border-blue-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                        <div className="bg-blue-50 px-5 py-3 border-b-2 border-blue-200 rounded-t-[10px] font-extrabold text-blue-900 text-base flex items-center gap-2">
+                                            <BadgeCheck size={18} /> Novos Pedidos ({sortedSections.novosPedidos.length})
+                                        </div>
+                                        <div className="divide-y divide-gray-100">
+                                            {sortedSections.novosPedidos.map(req => (
+                                                <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
+                                                    showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
+                                                    onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {sortedSections.devolucoes.length > 0 && (
+                                    <div className="border-2 border-purple-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                        <div className="bg-purple-50 px-5 py-3 border-b-2 border-purple-200 rounded-t-[10px] font-extrabold text-purple-900 text-base flex items-center gap-2">
+                                            <Truck size={18} /> Devoluções Solicitadas ({sortedSections.devolucoes.length})
+                                        </div>
+                                        <div className="divide-y divide-gray-100">
+                                            {sortedSections.devolucoes.map(req => (
+                                                <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
+                                                    showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
+                                                    onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {sortedSections.filaEspera.length > 0 && (
+                                    <div className="border-2 border-orange-200 rounded-xl overflow-visible shadow-sm bg-white">
+                                        <div className="bg-orange-50 px-5 py-3 border-b-2 border-orange-200 rounded-t-[10px] font-extrabold text-orange-900 text-base flex items-center gap-2">
+                                            <Clock size={18} /> Fila de Espera ({sortedSections.filaEspera.length})
+                                        </div>
+                                        <div className="divide-y divide-gray-100">
+                                            {sortedSections.filaEspera.map(req => (
+                                                <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
+                                                    showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
+                                                    onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {activeTab === 'pendencias' && (
+                <div className="space-y-6 animate-fade-in">
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible">
+                        <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-xl">
+                            <h3 className="font-bold text-gray-700 flex items-center">
+                                <ArrowUpRight className="mr-2 text-green-600" size={20} /> Aguardando Confirmação do Setor {filter === 'urgent' && <span
+                                    className="text-red-500 ml-2">(Filtrando Urgências)</span>}
+                            </h3>
+                            <span className="text-xs text-gray-500">{sortedSections.aguardandoConfirmacao.length} aguardando aceite</span>
+                        </div>
+                        <div className="p-6 bg-gray-50/50">
+                            {sortedSections.aguardandoConfirmacao.length === 0 ? (
+                                <div className="p-8 text-center text-gray-400">
+                                    Nenhum pedido aguardando confirmação do setor no momento.
+                                </div>
+                            ) : (
                                 <div className="border-2 border-green-200 rounded-xl overflow-visible shadow-sm bg-white">
                                     <div className="bg-green-50 px-5 py-3 border-b-2 border-green-200 rounded-t-[10px] font-extrabold text-green-900 text-base flex items-center gap-2">
                                         <ArrowUpRight size={18} /> Aguardando Confirmação do Setor ({sortedSections.aguardandoConfirmacao.length})
@@ -252,64 +353,34 @@ export const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill
                                     </div>
                                 </div>
                             )}
+                        </div>
+                    </div>
 
-                            {sortedSections.devolucoes.length > 0 && (
-                                <div className="border-2 border-purple-200 rounded-xl overflow-visible shadow-sm bg-white">
-                                    <div className="bg-purple-50 px-5 py-3 border-b-2 border-purple-200 rounded-t-[10px] font-extrabold text-purple-900 text-base flex items-center gap-2">
-                                        <Truck size={18} /> Devoluções Solicitadas ({sortedSections.devolucoes.length})
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible">
+                        <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-xl">
+                            <h3 className="font-bold text-gray-700 flex items-center">
+                                <Truck className="mr-2 text-blue-600" size={20} /> Equipamentos em Trânsito (Transferências)
+                            </h3>
+                            <span className="text-xs text-gray-500">{inTransitEquipments.length} em trânsito</span>
+                        </div>
+                        <div className="divide-y divide-gray-100 p-4 space-y-3">
+                            {inTransitEquipments.length === 0 ? (
+                                <div className="p-8 text-center text-gray-400">Nenhum equipamento em trânsito no momento.</div>
+                            ) : (
+                                inTransitEquipments.map(item => (
+                                    <div key={item.id} className="p-3 bg-blue-50/50 border border-blue-100 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-blue-800">{item.type || item.model || 'Equipamento'} - {item.tag}</span>
+                                            <span className="text-xs text-gray-600 mt-1">De: <strong>{item.location}</strong> ➔ Para: <strong>{item.transferTo}{item.transferToBed ? ` (${item.transferToBed})` : ''}</strong></span>
+                                        </div>
+                                        <span className="text-xs bg-blue-100 text-blue-800 font-bold px-2 py-1 rounded w-fit">Aguardando Recebimento</span>
                                     </div>
-                                    <div className="divide-y divide-gray-100">
-                                        {sortedSections.devolucoes.map(req => (
-                                            <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
-                                                showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
-                                                onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
-                                        ))}
-                                    </div>
-                                </div>
+                                ))
                             )}
-
-                            {sortedSections.filaEspera.length > 0 && (
-                                <div className="border-2 border-orange-200 rounded-xl overflow-visible shadow-sm bg-white">
-                                    <div className="bg-orange-50 px-5 py-3 border-b-2 border-orange-200 rounded-t-[10px] font-extrabold text-orange-900 text-base flex items-center gap-2">
-                                        <Clock size={18} /> Fila de Espera ({sortedSections.filaEspera.length})
-                                    </div>
-                                    <div className="divide-y divide-gray-100">
-                                        {sortedSections.filaEspera.map(req => (
-                                            <PendingRequestCard key={req.id} req={req} inventory={inventory} onFulfill={onFulfill}
-                                                showNotification={showNotification} onProcessPickup={onProcessPickup} onCancel={onCancelRequest}
-                                                onNotifyRequester={onNotifyRequester} onClaimPickup={onClaimPickup} />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    }
+                        </div>
+                    </div>
                 </div>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible">
-                <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-                    <h3 className="font-bold text-gray-700 flex items-center">
-                        <Truck className="mr-2" size={20} /> Equipamentos em Trânsito
-                    </h3>
-                    <span className="text-xs text-gray-500">{inTransitEquipments.length} em trânsito</span>
-                </div>
-                <div className="divide-y divide-gray-100 p-4 space-y-3">
-                    {inTransitEquipments.length === 0 ? (
-                        <div className="p-8 text-center text-gray-400">Nenhum equipamento em trânsito no momento.</div>
-                    ) : (
-                        inTransitEquipments.map(item => (
-                            <div key={item.id} className="p-3 bg-blue-50/50 border border-blue-100 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="flex flex-col">
-                                    <span className="font-bold text-blue-800">{item.type || item.model || 'Equipamento'} - {item.tag}</span>
-                                    <span className="text-xs text-gray-600 mt-1">De: <strong>{item.location}</strong> ➔ Para: <strong>{item.transferTo}{item.transferToBed ? ` (${item.transferToBed})` : ''}</strong></span>
-                                </div>
-                                <span className="text-xs bg-blue-100 text-blue-800 font-bold px-2 py-1 rounded w-fit">Aguardando Recebimento</span>
-                            </div>
-                        ))
-                    )}
-                </div>
-            </div>
+            )}
         </div>
     );
 };
