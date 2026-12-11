@@ -142,15 +142,10 @@ function App() {
                 paciente_mv: pacienteMv || null,
                 responsavel_badge: responsavelStr
             };
-            if (observacoes) {
-                payload.observacoes = observacoes;
-            }
 
             const { error } = await supabase.from('log_movimentacao_equipamentos').insert([payload]);
-            if (error && error.code === '42703') {
-                console.warn('Coluna observacoes não existe, ignorando observações...');
-                delete payload.observacoes;
-                await supabase.from('log_movimentacao_equipamentos').insert([payload]);
+            if (error) {
+                console.warn('Falha ao gravar log_movimentacao_equipamentos:', error.message);
             }
         } catch (err) {
             console.error("Falha silenciosa ao gravar log_movimentacao:", err);
@@ -1419,7 +1414,7 @@ function App() {
                 };
                 if (!isSameSector) {
                     reqUpdate.status = 'in_transfer';
-                    reqUpdate.transfer_to = destination;
+                    reqUpdate.sector = destination;
                 }
                 if (transferPatientMV && transferPatientName) {
                     reqUpdate.patient_mv = transferPatientMV;
@@ -1535,7 +1530,6 @@ function App() {
                 const { data, error } = await supabase.from('pedidos').update({
                     status: 'delivered', // Volta ao status de entregue/normal
                     sector: destLocation, // A posse do pedido passa para o novo setor
-                    transfer_to: null,
                     fulfilled_at: nowIso
                 }).eq('id', pedidoId).select();
                 if (error) throw error;
@@ -1731,8 +1725,7 @@ function App() {
                 kind: 'remanejamento',
                 equipment_type: primaryItem.type || primaryItem.model || 'EQUIPAMENTO',
                 equipment_tag: dbTags.join(', '),
-                sector: originSector,
-                transfer_to: destinationCode,
+                sector: destinationCode,
                 patient_name: finalPatientName,
                 patient_mv: finalPatientMv,
                 patient_bed: finalBed,

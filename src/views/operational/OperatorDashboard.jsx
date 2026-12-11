@@ -10,8 +10,8 @@ export const OperatorDashboard = ({ requests, inventory, onViewChange, onFulfill
     const [activeTab, setActiveTab] = useState('fila'); // 'fila' | 'pendencias'
     // (fix) soundEnabled vem do App via props
     const pending = requests.filter(r => {
-        // Ignorar pedidos que são transferências de remanejamento (possuem transfer_to definido)
-        if (r.status === 'in_transfer' && r.transfer_to) return false;
+        // Ignorar pedidos que são transferências de remanejamento (possuem transfer_to ou kind === 'remanejamento')
+        if (r.status === 'in_transfer' && (r.transfer_to || r.kind === 'remanejamento')) return false;
 
         if (r.status === 'pending' || r.status === 'waitlisted' || r.status === 'pickup_requested' || r.status === 'in_transfer') return true;
         return false;

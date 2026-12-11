@@ -260,7 +260,8 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
                                                                 (() => {
                                                                     const reqTags = splitTagList(req.equipmentTag);
                                                                     const equip = inventory?.find(i => reqTags.includes(normUpper(i.tag)));
-                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
+                                                                    const matchesMyUnit = sameText(req.sector, userProfile?.login) || sameText(req.sector, userProfile?.sector) || sameText(req.requesterBadge, userProfile?.login) || (req.sector && userProfile?.login && normUpper(req.sector).startsWith(normUpper(userProfile.login) + ' - '));
+                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector) || ((!equip?.transferTo || req.kind === 'remanejamento') && matchesMyUnit);
                                                                     if (isReceiver) {
                                                                         return (
                                                                             <div className="mt-3 bg-green-50 border border-green-200 text-green-800 p-3 rounded-lg text-sm flex flex-col md:flex-row md:items-center justify-between gap-3 animate-fade-in shadow-sm font-bold">
@@ -336,7 +337,8 @@ export const MyRequestsView = ({ requests, sector, onBack, onCancel, onWaitlist,
                                                                 (() => {
                                                                     const reqTags = splitTagList(req.equipmentTag);
                                                                     const equip = inventory?.find(i => reqTags.includes(normUpper(i.tag)));
-                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector);
+                                                                    const matchesMyUnit = sameText(req.sector, userProfile?.login) || sameText(req.sector, userProfile?.sector) || sameText(req.requesterBadge, userProfile?.login) || (req.sector && userProfile?.login && normUpper(req.sector).startsWith(normUpper(userProfile.login) + ' - '));
+                                                                    const isReceiver = sameText(req.transfer_to, userProfile?.login) || sameText(req.transfer_to, userProfile?.sector) || sameText(equip?.transferTo, userProfile?.login) || sameText(equip?.transferTo, userProfile?.sector) || ((!equip?.transferTo || req.kind === 'remanejamento') && matchesMyUnit);
                                                                     if (isReceiver) {
                                                                         return (
                                                                             <span className="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800 border border-purple-200">
